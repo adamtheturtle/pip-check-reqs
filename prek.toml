@@ -294,3 +294,19 @@ hooks = [
     additional_dependencies = ["uv==0.12.10"]
   }
 ]
+
+[[repos]]
+repo = "local"
+hooks = [
+  {
+    id = "no-tuple-returns",
+    name = "no-tuple-returns",
+    entry = "uv run --group=dev no-tuple-returns",
+    language = "python",
+    additional_dependencies = ["uv==0.12.10"],
+    files = { glob = "pip_check_reqs/**" },
+    types_or = ["python", "pyi"],
+    stages = ["pre-commit"],
+    require_serial = true,
+  },
+]

@@ -36,7 +36,7 @@ class MissingRequirements:
     """
 
 
-def find_missing_reqs(
+def find_missing_reqs(  # noqa: NTR001
     requirements_filename: Path,
     paths: Iterable[Path],
     ignore_files_function: Callable[[Path], bool],

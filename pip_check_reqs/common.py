@@ -360,10 +360,10 @@ class _ImportVisitor(ast.NodeVisitor):
             self._modules[modname].locations.append((self._location, lineno))
             return
 
-    def finalise(self) -> dict[str, FoundModule]:
+    def finalise(self) -> dict[str, FoundModule]:  # noqa: NTR001
         return self._modules
 
-    def uninstalled(self) -> dict[str, list[tuple[str, int]]]:
+    def uninstalled(self) -> dict[str, list[tuple[str, int]]]:  # noqa: NTR001
         return self._uninstalled
 
 
@@ -620,7 +620,7 @@ def source_module_names(
     return names
 
 
-def find_imported_modules(
+def find_imported_modules(  # noqa: NTR001
     *,
     paths: Iterable[Path],
     ignore_files_function: Callable[[Path], bool],
@@ -687,7 +687,7 @@ def _installed_files() -> dict[Path, str]:
     return installed_files
 
 
-def direct_urls() -> Iterator[tuple[str, _DirectURL]]:
+def direct_urls() -> Iterator[tuple[str, _DirectURL]]:  # noqa: NTR001
     """Yield the name and direct URL of each distribution installed from one.
 
     A distribution installed from a URL, a local directory or a version
@@ -759,7 +759,7 @@ def _editable_distribution_name(
     return None
 
 
-def used_packages(
+def used_packages(  # noqa: NTR001
     *,
     used_modules: dict[str, FoundModule],
     paths: Iterable[Path],
@@ -794,7 +794,7 @@ def used_packages(
     return used
 
 
-def _dependencies(
+def _dependencies(  # noqa: NTR001
     *,
     distribution: importlib.metadata.Distribution,
     extras: frozenset[str],
