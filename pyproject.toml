@@ -100,7 +100,7 @@ lint.ignore = [
 lint.unfixable = [
   "ERA001",
 ]
-lint.external = [ "NTR", "NOD" ]
+lint.external = [ "NOD", "NTR" ]
 lint.flake8-tidy-imports.banned-api."operator.attrgetter".msg = "operator.attrgetter is banned: use a lambda instead."
 
 [tool.pylint]
