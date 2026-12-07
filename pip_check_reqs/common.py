@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _InstalledPackage:
     """The installed-package fields used from pip's show command."""
 
@@ -132,7 +132,7 @@ def get_packages_info() -> list[_InstalledPackage]:
     ]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ImportLocation:
     """A source file and the line where it imports a module."""
 
@@ -140,7 +140,7 @@ class ImportLocation:
     lineno: int
 
 
-@dataclass
+@dataclass(kw_only=True)
 class FoundModule:
     """A module with uses in the source."""
 
@@ -154,7 +154,7 @@ class FoundModule:
         self.filename = Path(self.filename).resolve()
 
 
-@dataclass
+@dataclass(kw_only=True)
 class ImportedModules:
     """The modules which the scanned source imports."""
 
@@ -387,7 +387,7 @@ def _is_virtual_environment(*, directory: Path) -> bool:
     return (directory / "pyvenv.cfg").is_file()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _GitIgnore:
     """The patterns of one ``.gitignore`` file."""
 
@@ -698,7 +698,7 @@ def _installed_files() -> dict[Path, str]:
     return installed_files
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class _InstalledDirectURL:
     """A distribution name and its recorded installation origin."""
 
@@ -815,7 +815,7 @@ def used_packages(
     return used
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class _Dependency:
     """A distribution and the extras required by a dependency."""
 

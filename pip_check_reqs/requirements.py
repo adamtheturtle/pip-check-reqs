@@ -153,7 +153,7 @@ def _requirement_name(
     return direct_url_distribution_names().get(_link_key(link=link))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class RequirementSpec:
     """One requirement a project declares.
 

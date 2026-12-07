@@ -240,3 +240,6 @@ layers = [
 containers = [
   "pip_check_reqs",
 ]
+
+[tool.strict_kwargs]
+require_keyword_only_dataclasses = true
