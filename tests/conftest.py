@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import site
+import sys
 import textwrap
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -11,10 +13,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 from pip_check_reqs import common, requirements
-from tests._monkeypatch import syspath_prepend
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator
     from pathlib import Path
 
 # On Python 3.10, pip reads the environment through ``pkg_resources``, whose
@@ -26,6 +27,21 @@ if TYPE_CHECKING:
 os.environ["_PIP_USE_IMPORTLIB_METADATA"] = "1"
 
 
+@pytest.fixture
+def add_site_directory() -> Iterator[Callable[[Path], None]]:
+    """Register temporary installations using Python's site directory API."""
+    original = sys.path.copy()
+
+    def register(directory: Path) -> None:
+        """Make a test install and its import hooks visible."""
+        site.addsitedir(str(directory))
+
+    try:
+        yield register
+    finally:
+        sys.path[:] = original
+
+
 @dataclass(frozen=True)
 class EditableInstall:
     """A distribution installed in editable mode."""
@@ -33,6 +49,7 @@ class EditableInstall:
     distribution_name: str
     module_name: str
     source_directory: Path
+    site_packages: Path
     """The directory of the project, which the modules are imported from."""
 
 
@@ -83,7 +100,7 @@ def write_dist_info(
 @pytest.fixture
 def editable_install(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    add_site_directory: Callable[[Path], None],
 ) -> Iterator[EditableInstall]:
     """Install a distribution in editable mode, as ``pip install -e`` does.
 
@@ -124,8 +141,8 @@ def editable_install(
         requires=(),
     )
 
-    syspath_prepend(monkeypatch=monkeypatch, path=str(source_directory))
-    syspath_prepend(monkeypatch=monkeypatch, path=str(site_packages))
+    add_site_directory(source_directory)
+    add_site_directory(site_packages)
 
     common.get_packages_info.cache_clear()
     common.editable_source_directories.cache_clear()
@@ -135,6 +152,7 @@ def editable_install(
         distribution_name=distribution_name,
         module_name=module_name,
         source_directory=source_directory,
+        site_packages=site_packages,
     )
 
     # The distribution goes away with the temporary directory, so the caches
@@ -150,13 +168,13 @@ class NestedInstall:
 
     distribution_name: str
     module_name: str
+    site_packages: Path
 
 
 @pytest.fixture
 def nested_install(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> Iterator[NestedInstall]:
+) -> NestedInstall:
     """Install a distribution in an environment inside the working directory.
 
     A virtual environment is often created inside the project directory, as
@@ -182,16 +200,11 @@ def nested_install(
     with record.open("a", encoding="utf-8") as record_file:
         record_file.write(f"{module_file.name},,\n")
 
-    monkeypatch.chdir(tmp_path)
-    syspath_prepend(monkeypatch=monkeypatch, path=str(site_packages))
-    common.get_packages_info.cache_clear()
-
-    yield NestedInstall(
+    return NestedInstall(
         distribution_name=distribution_name,
         module_name=module_name,
+        site_packages=site_packages,
     )
-
-    common.get_packages_info.cache_clear()
 
 
 @dataclass(frozen=True)
@@ -220,7 +233,7 @@ class DependencyChain:
 @pytest.fixture
 def dependency_chain(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    add_site_directory: Callable[[Path], None],
 ) -> Iterator[DependencyChain]:
     """Install distributions which depend on one another."""
     chain = DependencyChain(
@@ -264,7 +277,7 @@ def dependency_chain(
     with record.open("a", encoding="utf-8") as record_file:
         record_file.write(f"{chain.top_module}/__init__.py,,\n")
 
-    syspath_prepend(monkeypatch=monkeypatch, path=str(site_packages))
+    add_site_directory(site_packages)
     common.get_packages_info.cache_clear()
 
     yield chain

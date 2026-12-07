@@ -9,7 +9,7 @@ import pytest
 from packaging.requirements import Requirement
 
 from pip_check_reqs import common, requirements
-from tests._monkeypatch import syspath_prepend
+from tests._process import run_python
 
 from .conftest import write_dist_info
 
@@ -268,7 +268,6 @@ def test_requirements_file_specs_installed_directory_requirement(
 def test_requirements_file_specs_relative_directory_requirement(
     *,
     editable_install: EditableInstall,
-    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     """A directory requirement is matched to an install by its resolved path.
@@ -277,15 +276,20 @@ def test_requirements_file_specs_relative_directory_requirement(
     working directory, as ``-e .`` does, while the install records an
     absolute ``file`` URL.
     """
-    monkeypatch.chdir(editable_install.source_directory)
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text("-e .\n")
 
-    specs = requirements.requirements_file_specs(path=fake_requirements_file)
-
-    assert [spec.name for spec in specs] == [
-        editable_install.distribution_name,
-    ]
+    _ = run_python(
+        code=(
+            "import sys; from pathlib import Path; "
+            "from pip_check_reqs.requirements import requirements_file_specs; "
+            "specs = requirements_file_specs(path=Path(sys.argv[1])); "
+            "assert [spec.name for spec in specs] == [sys.argv[2]]"
+        ),
+        args=[str(fake_requirements_file), editable_install.distribution_name],
+        cwd=editable_install.source_directory,
+        environment={"PYTHONPATH": str(editable_install.site_packages)},
+    )
 
 
 @pytest.mark.parametrize(
@@ -321,7 +325,7 @@ def test_requirements_file_specs_relative_directory_requirement(
 def test_requirements_file_specs_installed_url_requirement(
     *,
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    add_site_directory: Callable[[Path], None],
     line: str,
     direct_url: dict[str, object],
 ) -> None:
@@ -339,7 +343,7 @@ def test_requirements_file_specs_installed_url_requirement(
         direct_url=direct_url,
         requires=(),
     )
-    syspath_prepend(monkeypatch=monkeypatch, path=str(site_packages))
+    add_site_directory(site_packages)
     requirements.direct_url_distribution_names.cache_clear()
 
     fake_requirements_file = tmp_path / "requirements.txt"

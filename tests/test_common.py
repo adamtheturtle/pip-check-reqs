@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import logging
 import os
 import platform
@@ -12,13 +13,17 @@ import textwrap
 import types
 import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 from packaging.utils import canonicalize_name
 
 import __main__
 from pip_check_reqs import __version__, common
-from tests._monkeypatch import syspath_prepend
+from tests._process import run_python
 
 from .conftest import write_dist_info
 
@@ -1014,7 +1019,6 @@ def test_file_ignorer(
 
 def test_file_ignorer_symlink(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A file is matched by the path it was found under, not its target.
 
@@ -1026,10 +1030,17 @@ def test_file_ignorer_symlink(
     outside = tmp_path / "outside"
     outside.mkdir()
     (project / "link").symlink_to(target=outside)
-    monkeypatch.chdir(path=project)
-    ignorer = common.file_ignorer(ignore_cfg=["link/*"])
-
-    assert ignorer(Path.cwd() / "link" / "spam.py")
+    _ = run_python(
+        code=(
+            "from pathlib import Path; "
+            "from pip_check_reqs.common import file_ignorer; "
+            "assert file_ignorer(ignore_cfg=['link/*'])"
+            "(Path.cwd() / 'link' / 'spam.py')"
+        ),
+        args=[],
+        cwd=project,
+        environment={},
+    )
 
 
 @pytest.mark.skipif(
@@ -1105,6 +1116,17 @@ def test_wrong_environment_warning(tmp_path: Path) -> None:
     assert warning == expected_warning
 
 
+def test_report_wrong_environment(tmp_path: Path) -> None:
+    """A mismatched environment writes the warning to the supplied stream."""
+    stream = io.StringIO()
+    active_prefix = tmp_path / "active"
+    common.report_wrong_environment(
+        stream=stream,
+        environment={"VIRTUAL_ENV": str(active_prefix)},
+    )
+    assert str(active_prefix.resolve()) in stream.getvalue()
+
+
 def test_wrong_environment_warning_in_color(tmp_path: Path) -> None:
     active_prefix = (tmp_path / "active").resolve()
     running_prefix = (tmp_path / "running").resolve()
@@ -1132,7 +1154,7 @@ def test_wrong_environment_warning_in_color(tmp_path: Path) -> None:
 def test_used_packages_other_case_path(  # pragma: no cover
     *,
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    add_site_directory: Callable[[Path], None],
 ) -> None:
     """A module imported under another spelling of its path is attributed.
 
@@ -1163,7 +1185,7 @@ def test_used_packages_other_case_path(  # pragma: no cover
     source_file = tmp_path / "source.py"
     source_file.write_text(f"import {module_name}\n", encoding="utf-8")
 
-    syspath_prepend(monkeypatch=monkeypatch, path=str(other_spelling))
+    add_site_directory(other_spelling)
     common.get_packages_info.cache_clear()
     try:
         imported = common.find_imported_modules(
@@ -1187,7 +1209,7 @@ def test_used_packages_other_case_path(  # pragma: no cover
 def test_editable_source_directories(
     *,
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    add_site_directory: Callable[[Path], None],
 ) -> None:
     """Only a distribution installed in editable mode has a source directory.
 
@@ -1222,7 +1244,7 @@ def test_editable_source_directories(
         requires=(),
     )
 
-    syspath_prepend(monkeypatch=monkeypatch, path=str(site_packages))
+    add_site_directory(site_packages)
     common.editable_source_directories.cache_clear()
 
     try:
@@ -1268,7 +1290,7 @@ def test_direct_urls_rejects_invalid_pep_610_data(
     *,
     direct_url: dict[str, object],
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    add_site_directory: Callable[[Path], None],
 ) -> None:
     """Malformed direct URL metadata is rejected at the file boundary."""
     site_packages = tmp_path / "site-packages"
@@ -1278,7 +1300,7 @@ def test_direct_urls_rejects_invalid_pep_610_data(
         direct_url=direct_url,
         requires=(),
     )
-    syspath_prepend(monkeypatch=monkeypatch, path=str(site_packages))
+    add_site_directory(site_packages)
 
     with pytest.raises(
         expected_exception=ValueError,

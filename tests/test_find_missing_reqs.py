@@ -13,6 +13,7 @@ import pip  # This happens to be installed in the test environment.
 import pytest
 
 from pip_check_reqs import common, find_missing_reqs
+from tests._process import run_python
 
 if TYPE_CHECKING:
     from .conftest import DependencyChain, EditableInstall, NestedInstall
@@ -593,8 +594,6 @@ def test_main_version(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_main_warns_when_run_from_another_environment(
-    capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
@@ -607,14 +606,14 @@ def test_main_warns_when_run_from_another_environment(
     # We resolve the path as the warning shows resolved paths, and a
     # temporary directory is reached through a symbolic link on some hosts.
     active_prefix = (tmp_path / "active").resolve()
-    monkeypatch.setenv("VIRTUAL_ENV", str(active_prefix))
-
-    find_missing_reqs.main(
-        arguments=[
-            "--requirements-file",
-            str(requirements_file),
-            str(source_dir),
-        ],
+    result = run_python(
+        code=(
+            "import sys; from pip_check_reqs.find_missing_reqs import main; "
+            "main(arguments=sys.argv[1:])"
+        ),
+        args=["--requirements-file", str(requirements_file), str(source_dir)],
+        cwd=tmp_path,
+        environment={"VIRTUAL_ENV": str(active_prefix)},
     )
 
     running_prefix = Path(sys.prefix).resolve()
@@ -625,12 +624,10 @@ def test_main_warns_when_run_from_another_environment(
         "Install pip-check-reqs in the active virtual environment, and "
         'run "hash -r" ("rehash" in zsh), to check that environment.\n'
     )
-    assert capsys.readouterr().err == expected_stderr
+    assert result.stderr == expected_stderr
 
 
 def test_main_does_not_warn_when_run_from_the_active_environment(
-    capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
@@ -640,17 +637,17 @@ def test_main_does_not_warn_when_run_from_the_active_environment(
     source_dir.mkdir()
     (source_dir / "source.py").write_text("import pprint")
 
-    monkeypatch.setenv("VIRTUAL_ENV", sys.prefix)
-
-    find_missing_reqs.main(
-        arguments=[
-            "--requirements-file",
-            str(requirements_file),
-            str(source_dir),
-        ],
+    result = run_python(
+        code=(
+            "import sys; from pip_check_reqs.find_missing_reqs import main; "
+            "main(arguments=sys.argv[1:])"
+        ),
+        args=["--requirements-file", str(requirements_file), str(source_dir)],
+        cwd=tmp_path,
+        environment={"VIRTUAL_ENV": sys.prefix},
     )
 
-    assert capsys.readouterr().err == ""
+    assert result.stderr == ""
 
 
 def test_editable_requirement_is_missing(
@@ -919,14 +916,30 @@ def test_import_installed_within_working_directory_is_missing(
     source_file = source_dir / "source.py"
     source_file.write_text(f"import {nested_install.module_name}\n")
 
-    result = find_missing_reqs.find_missing_reqs(
-        requirements_filename=fake_requirements_file,
-        paths=[source_dir],
-        ignore_files_function=common.file_ignorer(ignore_cfg=[]),
-        ignore_modules_function=common.ignorer(ignore_cfg=[]),
-        use_gitignore=False,
-    )
+    code = """
+import sys
+from pathlib import Path
+from pip_check_reqs import common, find_missing_reqs
 
-    (name, uses) = next(iter(result.used))
-    assert name == nested_install.distribution_name
-    assert [use.modname for use in uses] == [nested_install.module_name]
+result = find_missing_reqs.find_missing_reqs(
+    requirements_filename=Path(sys.argv[1]),
+    paths=[Path(sys.argv[2])],
+    ignore_files_function=common.file_ignorer(ignore_cfg=[]),
+    ignore_modules_function=common.ignorer(ignore_cfg=[]),
+    use_gitignore=False,
+)
+(name, uses) = next(iter(result.used))
+assert name == sys.argv[3]
+assert [use.modname for use in uses] == [sys.argv[4]]
+"""
+    _ = run_python(
+        code=code,
+        args=[
+            str(fake_requirements_file),
+            str(source_dir),
+            nested_install.distribution_name,
+            nested_install.module_name,
+        ],
+        cwd=tmp_path,
+        environment={"PYTHONPATH": str(nested_install.site_packages)},
+    )
