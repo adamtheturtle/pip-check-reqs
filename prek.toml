@@ -355,6 +355,18 @@ hooks = [
     stages = ["pre-commit"],
     require_serial = true,
   },
+  {
+    id = "strict-kwargs",
+    name = "strict-kwargs",
+    entry = "strict-kwargs check",
+    language = "python",
+    additional_dependencies = ["strict-kwargs==2026.12.7.post3"],
+    files = { glob = "pip_check_reqs/**" },
+    types = ["python"],
+    stages = ["pre-commit"],
+    groups = ["lint-pre-commit"],
+    require_serial = true,
+  },
 ]
 
 [[repos]]
