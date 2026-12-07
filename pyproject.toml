@@ -51,6 +51,7 @@ scripts.pip-missing-reqs = "pip_check_reqs.find_missing_reqs:main"
 dev = [
   "import-linter==2.15",
   "no-tuple-returns==2026.12.7; python_version>='3.11'",
+  "pydoclint==0.12.0",
   "snapper-fmt==0.11.10",
 ]
 docs-lint = [
