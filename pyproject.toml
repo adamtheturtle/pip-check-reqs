@@ -51,6 +51,7 @@ scripts.pip-missing-reqs = "pip_check_reqs.find_missing_reqs:main"
 dev = [
   "import-linter==2.15",
   "no-tuple-returns==2026.12.7; python_version>='3.11'",
+  "pydoclint==0.12.0",
   "snapper-fmt==0.11.10",
 ]
 docs-lint = [
@@ -186,6 +187,15 @@ SPELLING.spelling-private-dict-file = "spelling_private_dict.txt"
 # Tells whether to store unknown words to indicated private dictionary in
 # --spelling-private-dict-file option instead of raising a message.
 SPELLING.spelling-store-unknown-words = "no"
+
+[tool.pydoclint]
+arg-type-hints-in-docstring = false
+check-return-types = false
+check-style-mismatch = true
+check-yield-types = false
+include-stub-files = true
+should-declare-assert-error-if-assert-statement-exists = true
+style = "google"
 
 [tool.check-manifest]
 ignore = [
