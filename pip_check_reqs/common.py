@@ -219,7 +219,6 @@ class _ImportVisitor(ast.NodeVisitor):
     def visit_Import(  # pylint: disable=invalid-name
         self,
         node: ast.Import,
-        /,
     ) -> None:
         for alias in node.names:
             self._add_module(modname=alias.name, lineno=node.lineno)
@@ -228,7 +227,6 @@ class _ImportVisitor(ast.NodeVisitor):
     def visit_ImportFrom(  # pylint: disable=invalid-name
         self,
         node: ast.ImportFrom,
-        /,
     ) -> None:
         if node.module == "__future__":
             # not an actual module
@@ -249,7 +247,6 @@ class _ImportVisitor(ast.NodeVisitor):
     def visit_Try(  # pylint: disable=invalid-name
         self,
         node: ast.Try,
-        /,
     ) -> None:
         """Visit a ``try`` statement, noting imports it makes optional.
 
