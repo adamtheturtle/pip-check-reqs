@@ -54,20 +54,19 @@ def test_find_missing_reqs(tmp_path: Path) -> None:
         ignore_modules_function=common.ignorer(ignore_cfg=[]),
         use_gitignore=False,
     )
-    expected_result = [
-        (
-            installed_imported_not_required_package.__name__,
-            [
-                common.FoundModule(
-                    modname=installed_imported_not_required_package.__name__,
-                    filename=Path(
-                        installed_imported_not_required_package.__file__,
-                    ).parent,
-                    locations=[(str(source_file), 3)],
-                ),
-            ],
-        ),
-    ]
+    expected_result = {
+        installed_imported_not_required_package.__name__: [
+            common.FoundModule(
+                modname=installed_imported_not_required_package.__name__,
+                filename=Path(
+                    installed_imported_not_required_package.__file__,
+                ).parent,
+                locations=[
+                    common.ImportLocation(filename=str(source_file), lineno=3),
+                ],
+            ),
+        ],
+    }
     assert result.used == expected_result
 
 
@@ -680,7 +679,7 @@ def test_editable_requirement_is_missing(
         use_gitignore=False,
     )
 
-    (name, uses) = next(iter(result.used))
+    (name, uses) = next(iter(result.used.items()))
     assert name == editable_install.distribution_name
     assert [use.modname for use in uses] == [editable_install.module_name]
 
@@ -850,7 +849,7 @@ def test_used_distribution_is_not_reported_as_transitive(
         use_gitignore=False,
     )
 
-    assert [name for name, _ in result.used] == [dependency_chain.top]
+    assert list(result.used) == [dependency_chain.top]
     assert dependency_chain.top not in result.transitive
     assert dependency_chain.middle in result.transitive
 
@@ -927,6 +926,6 @@ def test_import_installed_within_working_directory_is_missing(
         use_gitignore=False,
     )
 
-    (name, uses) = next(iter(result.used))
+    (name, uses) = next(iter(result.used.items()))
     assert name == nested_install.distribution_name
     assert [use.modname for use in uses] == [nested_install.module_name]
