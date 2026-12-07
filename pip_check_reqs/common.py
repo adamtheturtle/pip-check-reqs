@@ -36,10 +36,10 @@ if TYPE_CHECKING:
     from typing import NoReturn, TextIO
 
 
-log = logging.getLogger(__name__)
+log = logging.getLogger(name=__name__)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _InstalledPackage:
     """The installed-package fields used from pip's show command."""
 
@@ -108,7 +108,7 @@ def _is_direct_url(value: object, /) -> TypeGuard[_DirectURL]:
 
 
 @cache
-def cached_resolve_path(path: Path) -> Path:
+def cached_resolve_path(*, path: Path) -> Path:
     return path.resolve()
 
 
@@ -132,7 +132,7 @@ def get_packages_info() -> list[_InstalledPackage]:
     ]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ImportLocation:
     """A source file and the line where it imports a module."""
 
@@ -140,7 +140,7 @@ class ImportLocation:
     lineno: int
 
 
-@dataclass
+@dataclass(kw_only=True)
 class FoundModule:
     """A module with uses in the source."""
 
@@ -154,7 +154,7 @@ class FoundModule:
         self.filename = Path(self.filename).resolve()
 
 
-@dataclass
+@dataclass(kw_only=True)
 class ImportedModules:
     """The modules which the scanned source imports."""
 
@@ -200,7 +200,11 @@ def _catches_import_error(*, handler: ast.ExceptHandler) -> bool:
 
 
 class _ImportVisitor(ast.NodeVisitor):
-    def __init__(self, ignore_modules_function: Callable[[str], bool]) -> None:
+    def __init__(
+        self,
+        *,
+        ignore_modules_function: Callable[[str], bool],
+    ) -> None:
         super().__init__()
         self._ignore_modules_function = ignore_modules_function
         self._modules: dict[str, FoundModule] = {}
@@ -217,7 +221,7 @@ class _ImportVisitor(ast.NodeVisitor):
         node: ast.Import,
     ) -> None:
         for alias in node.names:
-            self._add_module(alias.name, node.lineno)
+            self._add_module(modname=alias.name, lineno=node.lineno)
 
     # Ignore the name error as we are overriding the method.
     def visit_ImportFrom(  # pylint: disable=invalid-name
@@ -234,7 +238,10 @@ class _ImportVisitor(ast.NodeVisitor):
             self._record_uninstalled(modname=node.module, lineno=node.lineno)
             return
         for alias in node.names:
-            self._add_module(node.module + "." + alias.name, node.lineno)
+            self._add_module(
+                modname=node.module + "." + alias.name,
+                lineno=node.lineno,
+            )
 
     # Ignore the name error as we are overriding the method.
     def visit_Try(  # pylint: disable=invalid-name
@@ -253,7 +260,7 @@ class _ImportVisitor(ast.NodeVisitor):
         )
         self._optional_import_depth += int(optional)
         for statement in node.body:
-            self.visit(statement)
+            self.visit(node=statement)
         self._optional_import_depth -= int(optional)
 
         # An import in a handler, in ``else`` or in ``finally`` is not
@@ -264,12 +271,12 @@ class _ImportVisitor(ast.NodeVisitor):
             *node.finalbody,
         ]
         for node_to_visit in unguarded:
-            self.visit(node_to_visit)
+            self.visit(node=node_to_visit)
 
     @staticmethod
     def _module_exists(*, modname: str) -> bool:
         modname_parts_progress: list[str] = []
-        for modname_part in modname.split("."):
+        for modname_part in modname.split(sep="."):
             name = ".".join([*modname_parts_progress, modname_part])
             try:
                 module_spec = find_spec(name=name)
@@ -293,7 +300,7 @@ class _ImportVisitor(ast.NodeVisitor):
             # module not being installed and there is nothing to report.
             return
 
-        top_level_name = modname.split(".", maxsplit=1)[0]
+        top_level_name = modname.split(sep=".", maxsplit=1)[0]
         # An ignore glob may name either the dotted import path, as it may
         # for an installed module, or just the top-level module which we
         # report.
@@ -318,12 +325,12 @@ class _ImportVisitor(ast.NodeVisitor):
             ImportLocation(filename=self._location, lineno=lineno),
         )
 
-    def _add_module(self, modname: str, lineno: int) -> None:
+    def _add_module(self, *, modname: str, lineno: int) -> None:
         if self._ignore_modules_function(modname):
             return
 
         modname_parts_progress: list[str] = []
-        for modname_part in modname.split("."):
+        for modname_part in modname.split(sep="."):
             name = ".".join([*modname_parts_progress, modname_part])
             try:
                 module_spec = find_spec(name=name)
@@ -387,7 +394,7 @@ def _is_virtual_environment(*, directory: Path) -> bool:
     return (directory / "pyvenv.cfg").is_file()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class _GitIgnore:
     """The patterns of one ``.gitignore`` file."""
 
@@ -403,7 +410,7 @@ def _read_gitignore(*, directory: Path) -> _GitIgnore | None:
     if not gitignore_file.is_file():
         return None
     with gitignore_file.open(encoding="utf-8") as gitignore_lines:
-        spec = GitIgnoreSpec.from_lines(gitignore_lines)
+        spec = GitIgnoreSpec.from_lines(lines=gitignore_lines)
     return _GitIgnore(directory=directory, spec=spec)
 
 
@@ -455,7 +462,7 @@ def _is_gitignored(
         # directory is told apart by a trailing slash on the path.
         if is_directory:
             relative_path += "/"
-        result = gitignore.spec.check_file(relative_path)
+        result = gitignore.spec.check_file(file=relative_path)
         if result.include is not None:
             ignored = result.include
     if ignored:
@@ -499,8 +506,8 @@ def _scan_directory(
 
 
 def pyfiles(
-    root: Path,
     *,
+    root: Path,
     use_gitignore: bool,
 ) -> Generator[Path, None, None]:
     """Yield each Python source file within ``root``.
@@ -596,7 +603,7 @@ def report_input_error(
 ) -> NoReturn:
     if debug:
         raise error
-    parser.error(str(error))
+    parser.error(message=str(error))
 
 
 def log_level(*, debug: bool, verbose: bool) -> int:
@@ -622,7 +629,7 @@ def source_module_names(
     names: set[str] = set()
     for path in paths:
         absolute_path = path.absolute()
-        for filename in pyfiles(path, use_gitignore=use_gitignore):
+        for filename in pyfiles(root=path, use_gitignore=use_gitignore):
             names.add(filename.stem)
             if absolute_path.is_dir():
                 relative_filename = filename.relative_to(absolute_path)
@@ -647,7 +654,7 @@ def find_imported_modules(
     )
     vis = _ImportVisitor(ignore_modules_function=ignore_modules_function)
     for path in paths:
-        for filename in pyfiles(path, use_gitignore=use_gitignore):
+        for filename in pyfiles(root=path, use_gitignore=use_gitignore):
             if ignore_files_function(filename):
                 log.info("ignoring: %s", filename)
                 continue
@@ -655,14 +662,14 @@ def find_imported_modules(
             content = filename.read_text(encoding="utf-8")
             vis.set_location(location=str(filename))
             try:
-                tree = ast.parse(content, str(filename))
+                tree = ast.parse(source=content, filename=str(filename))
             except SyntaxError as exc:
                 # ``ast`` knows where the problem is, but the default traceback
                 # buries that behind a stack trace, so we surface it as an
                 # input error with the file and line which could not be parsed.
                 msg = f"could not parse {filename}:{exc.lineno}: {exc.msg}"
                 raise ValueError(msg) from exc
-            vis.visit(tree)
+            vis.visit(node=tree)
 
     uninstalled = {
         modname: locations
@@ -674,7 +681,9 @@ def find_imported_modules(
 
 def installed_distribution_names() -> set[NormalizedName]:
     """Return the name of each distribution installed in the environment."""
-    return {canonicalize_name(package.name) for package in get_packages_info()}
+    return {
+        canonicalize_name(name=package.name) for package in get_packages_info()
+    }
 
 
 def _installed_files() -> dict[Path, str]:
@@ -698,7 +707,7 @@ def _installed_files() -> dict[Path, str]:
     return installed_files
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class _InstalledDirectURL:
     """A distribution name and its recorded installation origin."""
 
@@ -714,12 +723,12 @@ def direct_urls() -> Iterator[_InstalledDirectURL]:
     in ``direct_url.json``, as described by PEP 610.
     """
     for distribution in importlib.metadata.distributions():
-        direct_url_text = distribution.read_text("direct_url.json")
+        direct_url_text = distribution.read_text(filename="direct_url.json")
         if direct_url_text is None:
             continue
 
         name: str = distribution.metadata["Name"]
-        direct_url: object = json.loads(direct_url_text)
+        direct_url: object = json.loads(s=direct_url_text)
         if not _is_direct_url(direct_url):
             message = f"Invalid direct_url.json for distribution {name!r}"
             raise ValueError(message)
@@ -748,7 +757,7 @@ def editable_source_directories() -> dict[Path, str]:
         # An editable install is always of a local directory, so the URL is
         # a ``file`` URL.
         directory = cached_resolve_path(
-            path=Path(url_to_path(direct_url["url"])),
+            path=Path(url_to_path(url=direct_url["url"])),
         )
         directories[directory] = name
 
@@ -810,12 +819,12 @@ def used_packages(
             continue
 
         log.debug("used module: %s (from package %s)", modname, name)
-        used[canonicalize_name(name)].append(info)
+        used[canonicalize_name(name=name)].append(info)
 
     return used
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class _Dependency:
     """A distribution and the extras required by a dependency."""
 
@@ -838,14 +847,14 @@ def _dependencies(
     a dependency when that extra is asked for.
     """
     for requirement_string in distribution.requires or []:
-        requirement = Requirement(requirement_string)
+        requirement = Requirement(requirement_string=requirement_string)
         if requirement.marker is not None and not any(
             requirement.marker.evaluate(environment={"extra": extra})
             for extra in ("", *extras)
         ):
             continue
         yield _Dependency(
-            name=canonicalize_name(requirement.name),
+            name=canonicalize_name(name=requirement.name),
             extras=frozenset(requirement.extras),
         )
 
@@ -861,7 +870,7 @@ def transitive_dependencies(
     metadata to read, so its dependencies are not followed.
     """
     distributions = {
-        canonicalize_name(distribution.metadata["Name"]): distribution
+        canonicalize_name(name=distribution.metadata["Name"]): distribution
         for distribution in importlib.metadata.distributions()
     }
 
@@ -930,8 +939,11 @@ def ignorer(*, ignore_cfg: list[str]) -> Callable[[str], bool]:
     The name is a module or distribution name.
     """
 
-    def ignorer_function(candidate: str) -> bool:
-        return any(fnmatch.fnmatch(candidate, ignore) for ignore in ignore_cfg)
+    def ignorer_function(candidate: str, /) -> bool:
+        return any(
+            fnmatch.fnmatch(name=candidate, pat=ignore)
+            for ignore in ignore_cfg
+        )
 
     return ignorer_function
 
@@ -943,7 +955,7 @@ def file_ignorer(*, ignore_cfg: list[str]) -> Callable[[Path], bool]:
     relative to the working directory.
     """
 
-    def ignorer_function(candidate_path: Path) -> bool:
+    def ignorer_function(candidate_path: Path, /) -> bool:
         working_directory = Path.cwd()
         # Files are given as absolute paths, while an ignore glob is usually
         # written relative to the working directory, so we match against the
@@ -963,7 +975,7 @@ def file_ignorer(*, ignore_cfg: list[str]) -> Callable[[Path], bool]:
             )
             candidates.append(str(relative_candidate))
         return any(
-            fnmatch.fnmatch(candidate, ignore)
+            fnmatch.fnmatch(name=candidate, pat=ignore)
             for candidate in candidates
             for ignore in ignore_cfg
         )
@@ -1019,7 +1031,7 @@ def report_wrong_environment(*, stream: TextIO) -> None:
     """Write a warning to ``stream`` if we run from the wrong environment."""
     warning = wrong_environment_warning(
         running_prefix=Path(sys.prefix),
-        active_virtualenv=os.environ.get("VIRTUAL_ENV"),
+        active_virtualenv=os.environ.get(key="VIRTUAL_ENV"),
         color=stream.isatty(),
     )
     if warning is not None:

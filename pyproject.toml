@@ -240,3 +240,13 @@ layers = [
 containers = [
   "pip_check_reqs",
 ]
+
+[tool.strict_kwargs]
+select = [ "ALL" ]
+ignore_names = [ "builtins.str" ]
+# ast.NodeVisitor subclasses must keep accepting the node keyword.
+ignore_definitions = [
+  "pip_check_reqs.common._ImportVisitor.visit_Import",
+  "pip_check_reqs.common._ImportVisitor.visit_ImportFrom",
+  "pip_check_reqs.common._ImportVisitor.visit_Try",
+]
