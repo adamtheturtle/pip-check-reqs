@@ -48,7 +48,6 @@ scripts.pip-extra-reqs = "pip_check_reqs.find_extra_reqs:main"
 scripts.pip-missing-reqs = "pip_check_reqs.find_missing_reqs:main"
 
 [dependency-groups]
-format-dedent = ["format-dedent==0.2.0"]
 dev = [
   "import-linter==2.15",
   "no-tuple-returns==2026.12.7; python_version>='3.11'",
@@ -58,6 +57,7 @@ docs-lint = [
   "doc8==2.0.0",
   "doc8-inline-markup==2026.11.18.3; python_version>='3.12'",
 ]
+format-dedent = [ "format-dedent==0.2.0" ]
 
 [tool.setuptools]
 packages = [
