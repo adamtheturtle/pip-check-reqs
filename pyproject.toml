@@ -242,4 +242,5 @@ containers = [
 ]
 
 [tool.strict_kwargs]
-select = [ "KW004" ]
+select = [ "ALL" ]
+ignore_names = [ "builtins.str" ]

@@ -13,7 +13,7 @@ from pip_check_reqs import common, requirements
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-log = logging.getLogger(__name__)
+log = logging.getLogger(name=__name__)
 
 
 def find_extra_reqs(
@@ -69,7 +69,7 @@ def find_extra_reqs(
     return extras
 
 
-def main(arguments: list[str] | None = None) -> None:
+def main(*, arguments: list[str] | None = None) -> None:
     """pip-extra-reqs entry point."""
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", type=Path, nargs="*")
@@ -149,14 +149,14 @@ def main(arguments: list[str] | None = None) -> None:
         help="display version information",
     )
 
-    parse_result = parser.parse_args(arguments)
+    parse_result = parser.parse_args(args=arguments)
 
     if parse_result.version:
         sys.stdout.write(common.version_info() + "\n")
         sys.exit(0)
 
     if not parse_result.paths:
-        parser.error("no source files or directories specified")
+        parser.error(message="no source files or directories specified")
 
     ignore_files = common.file_ignorer(
         ignore_cfg=parse_result.ignore_files,
@@ -169,9 +169,9 @@ def main(arguments: list[str] | None = None) -> None:
         debug=parse_result.debug,
         verbose=parse_result.verbose,
     )
-    log.setLevel(level)
-    common.log.setLevel(level)
-    requirements.log.setLevel(level)
+    log.setLevel(level=level)
+    common.log.setLevel(level=level)
+    requirements.log.setLevel(level=level)
 
     log.info(common.version_info())
     common.report_wrong_environment(stream=sys.stderr)

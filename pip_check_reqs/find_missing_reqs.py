@@ -16,7 +16,7 @@ from pip_check_reqs import common, requirements
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-log = logging.getLogger(__name__)
+log = logging.getLogger(name=__name__)
 
 
 @dataclass(kw_only=True)
@@ -37,12 +37,12 @@ class MissingRequirements:
 
 
 def find_missing_reqs(
+    *,
     requirements_filename: Path,
     paths: Iterable[Path],
     ignore_files_function: Callable[[Path], bool],
     ignore_modules_function: Callable[[str], bool],
     additional_requirements_filenames: Iterable[Path] = (),
-    *,
     transitive: bool = False,
     use_gitignore: bool,
 ) -> MissingRequirements:
@@ -109,7 +109,7 @@ def _report_uninstalled_imports(
     both an import of the wrong name and a package uninstalled by mistake.
     """
     for modname, locations in uninstalled.items():
-        if canonicalize_name(modname) in explicit:
+        if canonicalize_name(name=modname) in explicit:
             # The requirement is listed but not installed, so there is
             # nothing to report: the import is accounted for.
             continue
@@ -145,7 +145,7 @@ def _report_missing(*, missing: MissingRequirements) -> None:
         )
 
 
-def main(arguments: list[str] | None = None) -> None:
+def main(*, arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", type=Path, nargs="*")
     parser.add_argument(
@@ -220,14 +220,14 @@ def main(arguments: list[str] | None = None) -> None:
         help="display version information",
     )
 
-    parse_result = parser.parse_args(arguments)
+    parse_result = parser.parse_args(args=arguments)
 
     if parse_result.version:
         sys.stdout.write(common.version_info() + "\n")
         sys.exit(0)
 
     if not parse_result.paths:
-        parser.error("no source files or directories specified")
+        parser.error(message="no source files or directories specified")
 
     requirements_filenames = parse_result.requirements_filenames or [
         Path("requirements.txt"),
@@ -242,9 +242,9 @@ def main(arguments: list[str] | None = None) -> None:
         debug=parse_result.debug,
         verbose=parse_result.verbose,
     )
-    log.setLevel(level)
-    common.log.setLevel(level)
-    requirements.log.setLevel(level)
+    log.setLevel(level=level)
+    common.log.setLevel(level=level)
+    requirements.log.setLevel(level=level)
 
     log.info(common.version_info())
     common.report_wrong_environment(stream=sys.stderr)

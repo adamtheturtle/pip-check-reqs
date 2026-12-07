@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from pip._internal.req.req_file import ParsedRequirement
     from pip._internal.req.req_install import InstallRequirement
 
-log = logging.getLogger(__name__)
+log = logging.getLogger(name=__name__)
 
 
 def validate_requirements_file(*, path: Path) -> None:
@@ -55,7 +55,7 @@ def _direct_url_key(
     if vcs_name is not None:
         key = f"{vcs_name}+{url}"
     elif url.startswith("file:"):
-        key = str(cached_resolve_path(path=Path(url_to_path(url))))
+        key = str(cached_resolve_path(path=Path(url_to_path(url=url))))
     else:
         key = url
 
@@ -92,10 +92,10 @@ def _link_key(*, link: Link) -> str:
     both are left out of the key.
     """
     if link.is_vcs:
-        backend = vcs.get_backend_for_scheme(link.scheme)
+        backend = vcs.get_backend_for_scheme(scheme=link.scheme)
         assert backend is not None
         url, _revision, _auth = backend.get_url_rev_and_auth(
-            link.url_without_fragment,
+            url=link.url_without_fragment,
         )
         return _direct_url_key(
             url=url,
@@ -119,7 +119,7 @@ def _install_requirement(
     the environment marker, so we do not parse the line ourselves.
     """
     try:
-        return install_req_from_line(requirement.requirement)
+        return install_req_from_line(name=requirement.requirement)
     except InstallationError as exc:
         # pip describes the problem over several lines, with a caret under
         # the part of the line it could not read. We report the requirement
@@ -177,7 +177,10 @@ def requirements_file_specs(*, path: Path) -> Iterator[RequirementSpec]:
     Raise ``ValueError`` for a requirement which cannot be read, or whose
     name cannot be told.
     """
-    for requirement in parse_requirements(str(path), session=PipSession()):
+    for requirement in parse_requirements(
+        filename=str(path),
+        session=PipSession(),
+    ):
         install_requirement = _install_requirement(requirement=requirement)
         requirement_name = _requirement_name(
             install_requirement=install_requirement,
@@ -199,7 +202,7 @@ def requirements_file_specs(*, path: Path) -> Iterator[RequirementSpec]:
         markers = install_requirement.markers
         yield RequirementSpec(
             name=requirement_name,
-            marker=None if markers is None else Marker(str(markers)),
+            marker=None if markers is None else Marker(marker=str(markers)),
             text=requirement.requirement,
         )
 
@@ -220,7 +223,7 @@ def pyproject_specs(*, path: Path) -> Iterator[RequirementSpec]:
     # string.
     project_table = pyproject.get("project", {})
     for text in project_table.get("dependencies", []):
-        requirement = Requirement(text)
+        requirement = Requirement(requirement_string=text)
         yield RequirementSpec(
             name=requirement.name,
             marker=requirement.marker,
@@ -269,6 +272,6 @@ def find_required_modules(
             continue
 
         log.debug("found requirement: %s", spec.name)
-        explicit.add(canonicalize_name(spec.name))
+        explicit.add(canonicalize_name(name=spec.name))
 
     return explicit

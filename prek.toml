@@ -360,7 +360,7 @@ hooks = [
     name = "strict-kwargs",
     entry = "strict-kwargs check",
     language = "python",
-    additional_dependencies = ["strict-kwargs==2026.12.7.post3"],
+    additional_dependencies = ["strict-kwargs==2026.12.7.post4"],
     files = { glob = "pip_check_reqs/**" },
     types = ["python"],
     stages = ["pre-commit"],
