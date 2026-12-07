@@ -188,6 +188,15 @@ SPELLING.spelling-private-dict-file = "spelling_private_dict.txt"
 # --spelling-private-dict-file option instead of raising a message.
 SPELLING.spelling-store-unknown-words = "no"
 
+[tool.pydoclint]
+arg-type-hints-in-docstring = false
+check-return-types = false
+check-style-mismatch = true
+check-yield-types = false
+include-stub-files = true
+should-declare-assert-error-if-assert-statement-exists = true
+style = "google"
+
 [tool.check-manifest]
 ignore = [
   ".vale.ini",
@@ -241,15 +250,6 @@ layers = [
 containers = [
   "pip_check_reqs",
 ]
-
-[tool.pydoclint]
-arg-type-hints-in-docstring = false
-check-return-types = false
-check-style-mismatch = true
-check-yield-types = false
-include-stub-files = true
-should-declare-assert-error-if-assert-statement-exists = true
-style = "google"
 
 [tool.strict_kwargs]
 select = [ "ALL" ]
