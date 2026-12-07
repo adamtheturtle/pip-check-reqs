@@ -202,7 +202,7 @@ def test_pyfiles_use_gitignore(
     """
     (tmp_path / ".gitignore").write_text(
         textwrap.dedent(
-            """\
+            text="""\
             build/
             generated_*.py
             !generated_keep.py
@@ -269,7 +269,7 @@ def test_pyfiles_use_gitignore_above_root(tmp_path: Path) -> None:
     (repository / ".git").mkdir(parents=True)
     (repository / ".gitignore").write_text(
         textwrap.dedent(
-            """\
+            text="""\
             /src/anchored.py
             unanchored.py
             """,
@@ -586,14 +586,14 @@ def test_find_imported_modules_advanced(
     ham = root / "ham.py"
 
     spam_file_contents = textwrap.dedent(
-        """\
+        text="""\
         from __future__ import annotations
         import ast, sys
         from . import friend
         """,
     )
     ham_file_contents = textwrap.dedent(
-        """\
+        text="""\
         from pathlib import Path
         import ast, hashlib
         """,
