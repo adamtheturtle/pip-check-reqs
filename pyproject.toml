@@ -57,6 +57,7 @@ docs-lint = [
   "doc8==2.0.0",
   "doc8-inline-markup==2026.11.18.3; python_version>='3.12'",
 ]
+format-dedent = [ "format-dedent==0.2.0" ]
 
 [tool.setuptools]
 packages = [
@@ -68,6 +69,9 @@ dynamic.readme = { file = "README.rst", content-type = "text/x-rst" }
 dynamic.version = { attr = "pip_check_reqs.__version__" }
 
 [tool.uv]
+# Remove this source override when the fix ships on PyPI.
+# https://github.com/15r10nk/format-dedent/issues/6
+sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.git", rev = "3cb0f30cf028725f32b8dcd11151e69f997f108e" }
 # The development extra uses Docutils 0.23 for Vale. doc8 requires <=0.21.2.
 conflicts = [ [ { extra = "dev" }, { group = "docs-lint" } ] ]
 
