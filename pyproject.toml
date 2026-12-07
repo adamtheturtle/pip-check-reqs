@@ -49,7 +49,7 @@ scripts.pip-missing-reqs = "pip_check_reqs.find_missing_reqs:main"
 
 [dependency-groups]
 dev = [
-  "no-tuple-returns==2026.12.6; python_version>='3.11'",
+  "no-tuple-returns==2026.12.7; python_version>='3.11'",
   "snapper-fmt==0.11.10",
 ]
 docs-lint = [
@@ -100,7 +100,7 @@ lint.ignore = [
 lint.unfixable = [
   "ERA001",
 ]
-lint.external = [ "NOD", "NTR" ]
+lint.external = [ "NOD" ]
 lint.flake8-tidy-imports.banned-api."operator.attrgetter".msg = "operator.attrgetter is banned: use a lambda instead."
 
 [tool.pylint]

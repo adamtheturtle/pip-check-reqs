@@ -71,7 +71,8 @@ def direct_url_distribution_names() -> dict[str, str]:
     The keys are as ``_direct_url_key`` gives them.
     """
     names: dict[str, str] = {}
-    for name, direct_url in direct_urls():
+    for installed in direct_urls():
+        direct_url = installed.origin
         vcs_info = direct_url.get("vcs_info")
         vcs_name = vcs_info["vcs"] if vcs_info is not None else None
         key = _direct_url_key(
@@ -79,7 +80,7 @@ def direct_url_distribution_names() -> dict[str, str]:
             vcs_name=vcs_name,
             subdirectory=direct_url.get("subdirectory"),
         )
-        names[key] = name
+        names[key] = installed.name
     return names
 
 

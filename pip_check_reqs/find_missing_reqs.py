@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 class MissingRequirements:
     """The requirements which no requirements file lists."""
 
-    used: list[tuple[NormalizedName, list[common.FoundModule]]]
+    used: dict[NormalizedName, list[common.FoundModule]]
     """Distributions the source imports, each with the modules it imports."""
 
     transitive: dict[NormalizedName, set[NormalizedName]] = field(
@@ -36,7 +36,7 @@ class MissingRequirements:
     """
 
 
-def find_missing_reqs(  # noqa: NTR001
+def find_missing_reqs(
     requirements_filename: Path,
     paths: Iterable[Path],
     ignore_files_function: Callable[[Path], bool],
@@ -77,7 +77,9 @@ def find_missing_reqs(  # noqa: NTR001
     )
 
     missing = MissingRequirements(
-        used=[(name, used[name]) for name in used if name not in explicit],
+        used={
+            name: uses for name, uses in used.items() if name not in explicit
+        },
     )
     if not transitive:
         return missing
@@ -96,7 +98,7 @@ def find_missing_reqs(  # noqa: NTR001
 
 def _report_uninstalled_imports(
     *,
-    uninstalled: dict[str, list[tuple[str, int]]],
+    uninstalled: dict[str, list[common.ImportLocation]],
     explicit: set[NormalizedName],
 ) -> None:
     """Warn about imports of modules which are not installed.
@@ -112,12 +114,12 @@ def _report_uninstalled_imports(
             # nothing to report: the import is accounted for.
             continue
 
-        for filename, lineno in locations:
+        for location in locations:
             log.warning(
                 "%s:%s module=%s is not installed, so we cannot tell which "
                 "requirement provides it",
-                filename,
-                lineno,
+                location.filename,
+                location.lineno,
                 modname,
             )
 
@@ -125,13 +127,13 @@ def _report_uninstalled_imports(
 def _report_missing(*, missing: MissingRequirements) -> None:
     """Warn about each requirement which no requirements file lists."""
     log.warning("Missing requirements:")
-    for name, uses in missing.used:
+    for name, uses in missing.used.items():
         for use in uses:
-            for filename, lineno in use.locations:
+            for location in use.locations:
                 log.warning(
                     "%s:%s dist=%s module=%s",
-                    filename,
-                    lineno,
+                    location.filename,
+                    location.lineno,
                     name,
                     use.modname,
                 )

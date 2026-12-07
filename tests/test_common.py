@@ -619,7 +619,7 @@ def test_find_imported_modules_advanced(
     assert set(result) == set(expect)
     absolute_locations = result["ast"].locations
     relative_locations = [
-        (str(Path(item[0]).relative_to(root)), item[1])
+        (str(Path(item.filename).relative_to(root)), item.lineno)
         for item in absolute_locations
     ]
     assert sorted(relative_locations) == sorted(locs)
@@ -653,7 +653,10 @@ def test_find_imported_modules_uninstalled(tmp_path: Path) -> None:
 
     assert set(result.found) == {"re"}
     assert result.uninstalled == {
-        name: [(str(source_file), 2), (str(source_file), 3)],
+        name: [
+            common.ImportLocation(filename=str(source_file), lineno=line)
+            for line in (2, 3)
+        ],
     }
 
 

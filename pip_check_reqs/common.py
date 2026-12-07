@@ -132,14 +132,22 @@ def get_packages_info() -> list[_InstalledPackage]:
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class ImportLocation:
+    """A source file and the line where it imports a module."""
+
+    filename: str
+    lineno: int
+
+
 @dataclass
 class FoundModule:
     """A module with uses in the source."""
 
     modname: str
     filename: Path
-    locations: list[tuple[str, int]] = field(
-        default_factory=list[tuple[str, int]],
+    locations: list[ImportLocation] = field(
+        default_factory=list[ImportLocation],
     )
 
     def __post_init__(self) -> None:
@@ -153,11 +161,10 @@ class ImportedModules:
     found: dict[str, FoundModule]
     """Modules which we found in the environment, keyed by module name."""
 
-    uninstalled: dict[str, list[tuple[str, int]]]
+    uninstalled: dict[str, list[ImportLocation]]
     """Top-level modules which are not installed, keyed by module name.
 
-    Each value is the list of ``(filename, line number)`` locations which
-    import the module.
+    Each value lists the source locations that import the module.
     """
 
 
@@ -197,7 +204,7 @@ class _ImportVisitor(ast.NodeVisitor):
         super().__init__()
         self._ignore_modules_function = ignore_modules_function
         self._modules: dict[str, FoundModule] = {}
-        self._uninstalled: dict[str, list[tuple[str, int]]] = {}
+        self._uninstalled: dict[str, list[ImportLocation]] = {}
         self._location: str | None = None
         self._optional_import_depth = 0
 
@@ -307,7 +314,9 @@ class _ImportVisitor(ast.NodeVisitor):
 
         assert isinstance(self._location, str)
         locations = self._uninstalled.setdefault(top_level_name, [])
-        locations.append((self._location, lineno))
+        locations.append(
+            ImportLocation(filename=self._location, lineno=lineno),
+        )
 
     def _add_module(self, modname: str, lineno: int) -> None:
         if self._ignore_modules_function(modname):
@@ -357,13 +366,15 @@ class _ImportVisitor(ast.NodeVisitor):
                     filename=modpath_path,
                 )
             assert isinstance(self._location, str)
-            self._modules[modname].locations.append((self._location, lineno))
+            self._modules[modname].locations.append(
+                ImportLocation(filename=self._location, lineno=lineno),
+            )
             return
 
-    def finalise(self) -> dict[str, FoundModule]:  # noqa: NTR001
+    def finalise(self) -> dict[str, FoundModule]:
         return self._modules
 
-    def uninstalled(self) -> dict[str, list[tuple[str, int]]]:  # noqa: NTR001
+    def uninstalled(self) -> dict[str, list[ImportLocation]]:
         return self._uninstalled
 
 
@@ -620,7 +631,7 @@ def source_module_names(
     return names
 
 
-def find_imported_modules(  # noqa: NTR001
+def find_imported_modules(
     *,
     paths: Iterable[Path],
     ignore_files_function: Callable[[Path], bool],
@@ -687,7 +698,15 @@ def _installed_files() -> dict[Path, str]:
     return installed_files
 
 
-def direct_urls() -> Iterator[tuple[str, _DirectURL]]:  # noqa: NTR001
+@dataclass(frozen=True, slots=True)
+class _InstalledDirectURL:
+    """A distribution name and its recorded installation origin."""
+
+    name: str
+    origin: _DirectURL
+
+
+def direct_urls() -> Iterator[_InstalledDirectURL]:
     """Yield the name and direct URL of each distribution installed from one.
 
     A distribution installed from a URL, a local directory or a version
@@ -704,7 +723,7 @@ def direct_urls() -> Iterator[tuple[str, _DirectURL]]:  # noqa: NTR001
         if not _is_direct_url(direct_url):
             message = f"Invalid direct_url.json for distribution {name!r}"
             raise ValueError(message)
-        yield name, direct_url
+        yield _InstalledDirectURL(name=name, origin=direct_url)
 
 
 @cache
@@ -719,7 +738,9 @@ def editable_source_directories() -> dict[Path, str]:
     described by PEP 610, so we take it from there.
     """
     directories: dict[Path, str] = {}
-    for name, direct_url in direct_urls():
+    for installed in direct_urls():
+        direct_url = installed.origin
+        name = installed.name
         directory_info = direct_url.get("dir_info", {})
         if not directory_info.get("editable", False):
             continue
@@ -759,7 +780,7 @@ def _editable_distribution_name(
     return None
 
 
-def used_packages(  # noqa: NTR001
+def used_packages(
     *,
     used_modules: dict[str, FoundModule],
     paths: Iterable[Path],
@@ -794,11 +815,19 @@ def used_packages(  # noqa: NTR001
     return used
 
 
-def _dependencies(  # noqa: NTR001
+@dataclass(frozen=True, slots=True)
+class _Dependency:
+    """A distribution and the extras required by a dependency."""
+
+    name: NormalizedName
+    extras: frozenset[str]
+
+
+def _dependencies(
     *,
     distribution: importlib.metadata.Distribution,
     extras: frozenset[str],
-) -> Iterator[tuple[NormalizedName, frozenset[str]]]:
+) -> Iterator[_Dependency]:
     """Yield each distribution which an installed distribution depends on.
 
     Each dependency is yielded with the extras it is asked for, as
@@ -815,9 +844,9 @@ def _dependencies(  # noqa: NTR001
             for extra in ("", *extras)
         ):
             continue
-        yield (
-            canonicalize_name(requirement.name),
-            frozenset(requirement.extras),
+        yield _Dependency(
+            name=canonicalize_name(requirement.name),
+            extras=frozenset(requirement.extras),
         )
 
 
@@ -837,15 +866,14 @@ def transitive_dependencies(
     }
 
     required_by: dict[NormalizedName, set[NormalizedName]] = {}
-    seen: set[tuple[NormalizedName, frozenset[str]]] = set()
-    to_visit: list[tuple[NormalizedName, frozenset[str]]] = [
-        (name, frozenset()) for name in names
-    ]
+    seen: set[_Dependency] = set()
+    to_visit = [_Dependency(name=name, extras=frozenset()) for name in names]
     while to_visit:
-        name, extras = to_visit.pop()
-        if (name, extras) in seen:
+        current = to_visit.pop()
+        if current in seen:
             continue
-        seen.add((name, extras))
+        seen.add(current)
+        name = current.name
 
         distribution = distributions.get(name)
         if distribution is None:
@@ -855,13 +883,13 @@ def transitive_dependencies(
             )
             continue
 
-        for dependency, dependency_extras in _dependencies(
+        for dependency in _dependencies(
             distribution=distribution,
-            extras=extras,
+            extras=current.extras,
         ):
-            log.debug("%s requires %s", name, dependency)
-            required_by.setdefault(dependency, set()).add(name)
-            to_visit.append((dependency, dependency_extras))
+            log.debug("%s requires %s", name, dependency.name)
+            required_by.setdefault(dependency.name, set()).add(name)
+            to_visit.append(dependency)
 
     return required_by
 
