@@ -242,4 +242,4 @@ containers = [
 ]
 
 [tool.strict_kwargs]
-select = ["KW004"]
+select = [ "KW004" ]
