@@ -49,6 +49,7 @@ scripts.pip-missing-reqs = "pip_check_reqs.find_missing_reqs:main"
 
 [dependency-groups]
 dev = [
+  "import-linter==2.15",
   "no-tuple-returns==2026.12.7; python_version>='3.11'",
   "snapper-fmt==0.11.10",
 ]
@@ -219,3 +220,19 @@ report.exclude_also = [
 [tool.no_defaults]
 private_only = true
 per_file_enforcement."tests/**" = "all"
+
+[tool.importlinter]
+root_package = "pip_check_reqs"
+
+[[tool.importlinter.contracts]]
+id = "dependency-check-layers"
+name = "The two commands share requirement analysis and common discovery"
+type = "layers"
+layers = [
+  "find_extra_reqs | find_missing_reqs",
+  "requirements",
+  "common",
+]
+containers = [
+  "pip_check_reqs",
+]

@@ -345,3 +345,18 @@ hooks = [
     require_serial = true,
   },
 ]
+
+[[repos]]
+repo = "local"
+hooks = [
+  {
+    id = "import-linter",
+    name = "Import Linter",
+    entry = "uv run --group=dev lint-imports --no-cache",
+    language = "system",
+    pass_filenames = false,
+    always_run = true,
+    stages = ["pre-push"],
+    groups = ["lint-pre-push"]
+  }
+]
