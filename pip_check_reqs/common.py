@@ -154,7 +154,7 @@ class FoundModule:
         self.filename = Path(self.filename).resolve()
 
 
-@dataclass(frozen=False, kw_only=True)
+@dataclass(frozen=True, kw_only=True)
 class ImportedModules:
     """The modules which the scanned source imports."""
 
