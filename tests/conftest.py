@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 os.environ["_PIP_USE_IMPORTLIB_METADATA"] = "1"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class EditableInstall:
     """A distribution installed in editable mode."""
 
@@ -52,13 +52,13 @@ def write_dist_info(
     normalized_name = distribution_name.replace("-", "_")
     dist_info = site_packages / f"{normalized_name}-1.0.dist-info"
     dist_info.mkdir(parents=True)
-    (dist_info / "INSTALLER").write_text("pip\n", encoding="utf-8")
+    (dist_info / "INSTALLER").write_text(data="pip\n", encoding="utf-8")
     requires_dist = "".join(
         f"Requires-Dist: {requirement}\n" for requirement in requires
     )
     (dist_info / "METADATA").write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             Metadata-Version: 2.1
             Name: {distribution_name}
             Version: 1.0
@@ -70,18 +70,19 @@ def write_dist_info(
     # An editable install records the import hook which pip installed, and
     # not the modules of the distribution.
     (dist_info / "RECORD").write_text(
-        f"{dist_info.name}/METADATA,,\n",
+        data=f"{dist_info.name}/METADATA,,\n",
         encoding="utf-8",
     )
     if direct_url is not None:
         (dist_info / "direct_url.json").write_text(
-            json.dumps(direct_url),
+            data=json.dumps(obj=direct_url),
             encoding="utf-8",
         )
 
 
 @pytest.fixture
 def editable_install(
+    *,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[EditableInstall]:
@@ -103,8 +104,8 @@ def editable_install(
     # the directory must have a ``pyproject.toml`` to be written in a
     # requirements file.
     (source_directory / "pyproject.toml").write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             [project]
             name = "{distribution_name}"
             version = "1.0"
@@ -144,7 +145,7 @@ def editable_install(
     requirements.direct_url_distribution_names.cache_clear()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class NestedInstall:
     """A distribution installed under the working directory."""
 
@@ -154,6 +155,7 @@ class NestedInstall:
 
 @pytest.fixture
 def nested_install(
+    *,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[NestedInstall]:
@@ -182,7 +184,7 @@ def nested_install(
     with record.open("a", encoding="utf-8") as record_file:
         record_file.write(f"{module_file.name},,\n")
 
-    monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(path=tmp_path)
     syspath_prepend(monkeypatch=monkeypatch, path=str(site_packages))
     common.get_packages_info.cache_clear()
 
@@ -194,7 +196,7 @@ def nested_install(
     common.get_packages_info.cache_clear()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class DependencyChain:
     """Installed distributions which depend on one another.
 
@@ -219,6 +221,7 @@ class DependencyChain:
 
 @pytest.fixture
 def dependency_chain(
+    *,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[DependencyChain]:

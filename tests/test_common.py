@@ -25,13 +25,13 @@ from .conftest import write_dist_info
 # The file system is case-insensitive when this file is found under another
 # spelling of its name, as it is on macOS and Windows by default.
 _CASE_INSENSITIVE_FILESYSTEM = (
-    Path(__file__).with_name(Path(__file__).name.upper()).exists()
+    Path(__file__).with_name(name=Path(__file__).name.upper()).exists()
 )
 
 
 @pytest.mark.parametrize(
-    ("path", "result"),
-    [
+    argnames=("path", "result"),
+    argvalues=[
         (Path("/"), None),
         (Path("/ham/spam/other.py"), None),
         (Path("/ham/spam"), None),
@@ -56,7 +56,7 @@ def test_found_module() -> None:
     assert not found_module.locations
 
 
-def test_pyfiles_file(tmp_path: Path) -> None:
+def test_pyfiles_file(*, tmp_path: Path) -> None:
     python_file = tmp_path / "example.py"
     python_file.touch()
     assert list(common.pyfiles(root=python_file, use_gitignore=False)) == [
@@ -64,20 +64,20 @@ def test_pyfiles_file(tmp_path: Path) -> None:
     ]
 
 
-def test_pyfiles_file_no_dice(tmp_path: Path) -> None:
+def test_pyfiles_file_no_dice(*, tmp_path: Path) -> None:
     not_python_file = tmp_path / "example"
     not_python_file.touch()
 
     with pytest.raises(
         expected_exception=ValueError,
         match=re.escape(
-            f"{not_python_file} is not a python file or directory",
+            pattern=f"{not_python_file} is not a python file or directory",
         ),
     ):
         list(common.pyfiles(root=not_python_file, use_gitignore=False))
 
 
-def test_pyfiles_package(tmp_path: Path) -> None:
+def test_pyfiles_package(*, tmp_path: Path) -> None:
     python_file = tmp_path / "example.py"
     nested_python_file = tmp_path / "subdir" / "example.py"
     not_python_file = tmp_path / "example"
@@ -95,6 +95,7 @@ def test_pyfiles_package(tmp_path: Path) -> None:
 
 
 def test_pyfiles_skips_virtual_environment(
+    *,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -127,7 +128,7 @@ def test_pyfiles_skips_virtual_environment(
     assert f"skipping virtual environment: {venv}" in caplog.text
 
 
-def test_pyfiles_does_not_follow_directory_symlink(tmp_path: Path) -> None:
+def test_pyfiles_does_not_follow_directory_symlink(*, tmp_path: Path) -> None:
     """A symbolic link to a directory is not descended into.
 
     A link back to a parent directory would otherwise be followed forever.
@@ -145,7 +146,7 @@ def test_pyfiles_does_not_follow_directory_symlink(tmp_path: Path) -> None:
     ]
 
 
-def test_pyfiles_unreadable_directory(tmp_path: Path) -> None:
+def test_pyfiles_unreadable_directory(*, tmp_path: Path) -> None:
     """A directory which cannot be read raises an error.
 
     Skipping it silently would hide any missing requirement which only its
@@ -160,7 +161,7 @@ def test_pyfiles_unreadable_directory(tmp_path: Path) -> None:
         # the superuser can read a directory regardless of its mode.
         # Coverage is measured on Windows too, so the lines only one of
         # these platforms runs are excluded from it.
-        if os.access(unreadable, os.R_OK):
+        if os.access(path=unreadable, mode=os.R_OK):
             pytest.skip(  # pragma: no cover
                 reason="This user can read a directory with mode 0",
             )
@@ -172,7 +173,7 @@ def test_pyfiles_unreadable_directory(tmp_path: Path) -> None:
         unreadable.chmod(mode=0o755)
 
 
-def test_pyfiles_root_is_virtual_environment(tmp_path: Path) -> None:
+def test_pyfiles_root_is_virtual_environment(*, tmp_path: Path) -> None:
     """A virtual environment given directly as the source path is scanned.
 
     Only environments found within the given path are skipped.
@@ -189,6 +190,7 @@ def test_pyfiles_root_is_virtual_environment(tmp_path: Path) -> None:
 
 
 def test_pyfiles_use_gitignore(
+    *,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -201,7 +203,7 @@ def test_pyfiles_use_gitignore(
     Without ``use_gitignore``, a ``.gitignore`` file has no effect.
     """
     (tmp_path / ".gitignore").write_text(
-        textwrap.dedent(
+        data=textwrap.dedent(
             text="""\
             build/
             generated_*.py
@@ -223,7 +225,7 @@ def test_pyfiles_use_gitignore(
     built.touch()
     # Git ignores everything within an ignored directory, so a deeper file
     # cannot bring anything in it back.
-    (build / ".gitignore").write_text("!built.py\n", encoding="utf-8")
+    (build / ".gitignore").write_text(data="!built.py\n", encoding="utf-8")
 
     # A pattern ending in a slash matches only a directory, so a file of
     # the same name is kept.
@@ -234,7 +236,7 @@ def test_pyfiles_use_gitignore(
     nested_generated.touch()
     # A deeper file overrides a shallower one.
     (tmp_path / "subdir" / ".gitignore").write_text(
-        "!generated_eggs.py\n",
+        data="!generated_eggs.py\n",
         encoding="utf-8",
     )
 
@@ -254,7 +256,7 @@ def test_pyfiles_use_gitignore(
     assert f"skipping ignored by .gitignore: {generated}" in caplog.text
 
 
-def test_pyfiles_use_gitignore_above_root(tmp_path: Path) -> None:
+def test_pyfiles_use_gitignore_above_root(*, tmp_path: Path) -> None:
     """A ``.gitignore`` file above the scanned directory applies.
 
     The source to scan is often a directory within the repository, such as
@@ -264,11 +266,11 @@ def test_pyfiles_use_gitignore_above_root(tmp_path: Path) -> None:
     file of its own. A ``.gitignore`` file above the repository has no
     effect.
     """
-    (tmp_path / ".gitignore").write_text("outside.py\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text(data="outside.py\n", encoding="utf-8")
     repository = tmp_path / "repository"
     (repository / ".git").mkdir(parents=True)
     (repository / ".gitignore").write_text(
-        textwrap.dedent(
+        data=textwrap.dedent(
             text="""\
             /src/anchored.py
             unanchored.py
@@ -292,16 +294,16 @@ def test_pyfiles_use_gitignore_above_root(tmp_path: Path) -> None:
     ]
 
 
-def test_pyfiles_use_gitignore_outside_repository(tmp_path: Path) -> None:
+def test_pyfiles_use_gitignore_outside_repository(*, tmp_path: Path) -> None:
     """Outside a repository, only ``.gitignore`` files within the root apply.
 
     Git reads no ``.gitignore`` file outside a repository, so one above the
     scanned directory has no effect when no ``.git`` is found above it.
     """
-    (tmp_path / ".gitignore").write_text("above.py\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text(data="above.py\n", encoding="utf-8")
     source = tmp_path / "source"
     source.mkdir()
-    (source / ".gitignore").write_text("within.py\n", encoding="utf-8")
+    (source / ".gitignore").write_text(data="within.py\n", encoding="utf-8")
     above = source / "above.py"
     above.touch()
     (source / "within.py").touch()
@@ -309,12 +311,12 @@ def test_pyfiles_use_gitignore_outside_repository(tmp_path: Path) -> None:
     assert list(common.pyfiles(root=source, use_gitignore=True)) == [above]
 
 
-def test_pyfiles_use_gitignore_root_file(tmp_path: Path) -> None:
+def test_pyfiles_use_gitignore_root_file(*, tmp_path: Path) -> None:
     """A file given directly as the source path is scanned even if ignored.
 
     The user has named the file, so it is what they want checked.
     """
-    (tmp_path / ".gitignore").write_text("ignored.py\n", encoding="utf-8")
+    (tmp_path / ".gitignore").write_text(data="ignored.py\n", encoding="utf-8")
     ignored = tmp_path / "ignored.py"
     ignored.touch()
 
@@ -370,6 +372,7 @@ def test_find_imported_modules_simple(
 
 
 def test_find_imported_modules_frozen(
+    *,
     tmp_path: Path,
 ) -> None:
     """Frozen modules are not included in the result."""
@@ -393,6 +396,7 @@ def test_find_imported_modules_frozen(
 
 
 def test_find_imported_modules_built_in(
+    *,
     tmp_path: Path,
 ) -> None:
     """Built-in modules are not included in the result.
@@ -420,6 +424,7 @@ def test_find_imported_modules_built_in(
     ),
 )
 def test_find_imported_modules_main(
+    *,
     tmp_path: Path,
 ) -> None:  # pragma: no cover
     spam = tmp_path / "spam.py"
@@ -444,7 +449,7 @@ def test_find_imported_modules_main(
     assert set(result.keys()) == set()
 
 
-def test_find_imported_modules_no_spec(tmp_path: Path) -> None:
+def test_find_imported_modules_no_spec(*, tmp_path: Path) -> None:
     """Modules without a __spec__ are not included in the result.
 
     This is often __main__.
@@ -474,7 +479,7 @@ def test_find_imported_modules_no_spec(tmp_path: Path) -> None:
     assert set(result.keys()) == set()
 
 
-def test_find_imported_modules_syntax_error(tmp_path: Path) -> None:
+def test_find_imported_modules_syntax_error(*, tmp_path: Path) -> None:
     """A file which cannot be parsed gives an error naming file and line."""
     spam = tmp_path / "spam.py"
     spam.write_text(
@@ -490,7 +495,7 @@ def test_find_imported_modules_syntax_error(tmp_path: Path) -> None:
     expected_message = f"could not parse {spam}:3: invalid syntax"
     with pytest.raises(
         expected_exception=ValueError,
-        match=f"^{re.escape(expected_message)}$",
+        match=f"^{re.escape(pattern=expected_message)}$",
     ):
         common.find_imported_modules(
             paths=[tmp_path],
@@ -500,7 +505,7 @@ def test_find_imported_modules_syntax_error(tmp_path: Path) -> None:
         )
 
 
-def test_find_imported_modules_period(tmp_path: Path) -> None:
+def test_find_imported_modules_period(*, tmp_path: Path) -> None:
     """Imported modules are found if the package name contains a period.
 
     An example of this is the module name `"ruamel.yaml"`.
@@ -523,13 +528,14 @@ def test_find_imported_modules_period(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "parent_name",
-    [
+    argnames="parent_name",
+    argvalues=[
         "pytest",
         "pprint",
     ],
 )
 def test_find_imported_modules_missing_from_submodule(
+    *,
     parent_name: str,
     tmp_path: Path,
 ) -> None:
@@ -537,7 +543,7 @@ def test_find_imported_modules_missing_from_submodule(
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     (source_dir / "example.py").write_text(
-        f"from {parent_name}.missing import attribute",
+        data=f"from {parent_name}.missing import attribute",
     )
 
     result = common.find_imported_modules(
@@ -551,8 +557,8 @@ def test_find_imported_modules_missing_from_submodule(
 
 
 @pytest.mark.parametrize(
-    ("ignore_ham", "ignore_hashlib", "expect", "locs"),
-    [
+    argnames=("ignore_ham", "ignore_hashlib", "expect", "locs"),
+    argvalues=[
         (
             False,
             False,
@@ -602,12 +608,12 @@ def test_find_imported_modules_advanced(
     spam.write_text(data=spam_file_contents)
     ham.write_text(data=ham_file_contents)
 
-    caplog.set_level(logging.INFO)
+    caplog.set_level(level=logging.INFO)
 
-    def ignore_files(path: Path) -> bool:
+    def ignore_files(path: Path, /) -> bool:
         return bool(path.name == "ham.py" and ignore_ham)
 
-    def ignore_mods(module: str) -> bool:
+    def ignore_mods(module: str, /) -> bool:
         return bool(module == "hashlib" and ignore_hashlib)
 
     result = common.find_imported_modules(
@@ -628,7 +634,7 @@ def test_find_imported_modules_advanced(
         assert caplog.records[0].message == f"ignoring: {ham}"
 
 
-def test_find_imported_modules_uninstalled(tmp_path: Path) -> None:
+def test_find_imported_modules_uninstalled(*, tmp_path: Path) -> None:
     """An import of a module which is not installed is reported."""
     source_dir = tmp_path / "source"
     source_dir.mkdir()
@@ -661,15 +667,15 @@ def test_find_imported_modules_uninstalled(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "statement",
-    [
+    argnames="statement",
+    argvalues=[
         pytest.param("import {name}.ham\n", id="Import"),
         pytest.param("from {name}.ham import eggs\n", id="ImportFrom"),
     ],
 )
 @pytest.mark.parametrize(
-    "ignore_glob",
-    [
+    argnames="ignore_glob",
+    argvalues=[
         pytest.param("{name}", id="Top-level module name"),
         pytest.param("{name}*", id="Glob"),
         pytest.param("{name}.ham", id="Dotted import path"),
@@ -699,7 +705,7 @@ def test_find_imported_modules_uninstalled_ignored(
     assert not result.uninstalled
 
 
-def test_find_imported_modules_uninstalled_no_spec(tmp_path: Path) -> None:
+def test_find_imported_modules_uninstalled_no_spec(*, tmp_path: Path) -> None:
     """A module without a ``__spec__`` is available, so is not reported.
 
     See ``test_find_imported_modules_no_spec`` for how such a module comes
@@ -726,7 +732,10 @@ def test_find_imported_modules_uninstalled_no_spec(tmp_path: Path) -> None:
     assert not result.uninstalled
 
 
-def test_find_imported_modules_uninstalled_submodule(tmp_path: Path) -> None:
+def test_find_imported_modules_uninstalled_submodule(
+    *,
+    tmp_path: Path,
+) -> None:
     """A missing sub-module of an installed package is not reported.
 
     The distribution which would provide the sub-module is installed, so
@@ -754,8 +763,8 @@ def test_find_imported_modules_uninstalled_submodule(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "handler",
-    [
+    argnames="handler",
+    argvalues=[
         pytest.param("except ImportError:", id="ImportError"),
         pytest.param("except ModuleNotFoundError:", id="ModuleNotFoundError"),
         pytest.param("except builtins.ImportError:", id="Dotted path"),
@@ -765,8 +774,8 @@ def test_find_imported_modules_uninstalled_submodule(tmp_path: Path) -> None:
     ],
 )
 @pytest.mark.parametrize(
-    "statement",
-    [
+    argnames="statement",
+    argvalues=[
         pytest.param("import {name}", id="Import"),
         pytest.param("from {name} import ham", id="ImportFrom"),
     ],
@@ -807,8 +816,8 @@ def test_find_imported_modules_uninstalled_optional(
 
 
 @pytest.mark.parametrize(
-    "source",
-    [
+    argnames="source",
+    argvalues=[
         pytest.param(
             """\
             try:
@@ -885,7 +894,7 @@ def test_find_imported_modules_uninstalled_not_optional(
     assert set(result.uninstalled) == {name}
 
 
-def test_find_imported_modules_optional_installed(tmp_path: Path) -> None:
+def test_find_imported_modules_optional_installed(*, tmp_path: Path) -> None:
     """An optional import of an installed module is still a use of it.
 
     A soft dependency which is installed and listed in the requirements is
@@ -915,8 +924,8 @@ def test_find_imported_modules_optional_installed(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "statement",
-    [
+    argnames="statement",
+    argvalues=[
         pytest.param("import spam", id="Module in the source"),
         pytest.param("import ham", id="Package in the source"),
         pytest.param("from ham.eggs import scrambled", id="Source submodule"),
@@ -955,7 +964,7 @@ def test_find_imported_modules_source_module(
     assert not result.uninstalled
 
 
-def test_source_module_names_file(tmp_path: Path) -> None:
+def test_source_module_names_file(*, tmp_path: Path) -> None:
     """A single source file gives its own module name."""
     source_file = tmp_path / "spam.py"
     source_file.touch()
@@ -969,8 +978,8 @@ def test_source_module_names_file(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("ignore_cfg", "candidate", "result"),
-    [
+    argnames=("ignore_cfg", "candidate", "result"),
+    argvalues=[
         ([], "spam", False),
         ([], "ham", False),
         (["spam"], "spam", True),
@@ -992,8 +1001,8 @@ def test_ignorer(
 
 
 @pytest.mark.parametrize(
-    ("ignore_cfg", "candidate", "result"),
-    [
+    argnames=("ignore_cfg", "candidate", "result"),
+    argvalues=[
         ([], Path("spam"), False),
         (["spam"], Path("spam"), True),
         (["spam"], Path("eggs"), False),
@@ -1016,6 +1025,7 @@ def test_file_ignorer(
 
 
 def test_file_ignorer_symlink(
+    *,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1065,6 +1075,7 @@ def test_version_info_shows_version_number() -> None:
 
 
 def test_no_wrong_environment_warning_without_active_virtualenv(
+    *,
     tmp_path: Path,
 ) -> None:
     warning = common.wrong_environment_warning(
@@ -1076,6 +1087,7 @@ def test_no_wrong_environment_warning_without_active_virtualenv(
 
 
 def test_no_wrong_environment_warning_from_active_virtualenv(
+    *,
     tmp_path: Path,
 ) -> None:
     warning = common.wrong_environment_warning(
@@ -1086,7 +1098,7 @@ def test_no_wrong_environment_warning_from_active_virtualenv(
     assert warning is None
 
 
-def test_wrong_environment_warning(tmp_path: Path) -> None:
+def test_wrong_environment_warning(*, tmp_path: Path) -> None:
     # We resolve the paths as the warning shows resolved paths, and a
     # temporary directory is reached through a symbolic link on some hosts.
     active_prefix = (tmp_path / "active").resolve()
@@ -1108,7 +1120,7 @@ def test_wrong_environment_warning(tmp_path: Path) -> None:
     assert warning == expected_warning
 
 
-def test_wrong_environment_warning_in_color(tmp_path: Path) -> None:
+def test_wrong_environment_warning_in_color(*, tmp_path: Path) -> None:
     active_prefix = (tmp_path / "active").resolve()
     running_prefix = (tmp_path / "running").resolve()
 
@@ -1161,10 +1173,10 @@ def test_used_packages_other_case_path(  # pragma: no cover
     with record.open("a", encoding="utf-8") as record_file:
         record_file.write(f"{module_file.name},,\n")
 
-    other_spelling = site_packages.with_name(site_packages.name.upper())
+    other_spelling = site_packages.with_name(name=site_packages.name.upper())
 
     source_file = tmp_path / "source.py"
-    source_file.write_text(f"import {module_name}\n", encoding="utf-8")
+    source_file.write_text(data=f"import {module_name}\n", encoding="utf-8")
 
     syspath_prepend(monkeypatch=monkeypatch, path=str(other_spelling))
     common.get_packages_info.cache_clear()
@@ -1183,7 +1195,7 @@ def test_used_packages_other_case_path(  # pragma: no cover
         common.get_packages_info.cache_clear()
 
     assert module_name in imported.found
-    uses = used[canonicalize_name(distribution_name)]
+    uses = used[canonicalize_name(name=distribution_name)]
     assert [info.modname for info in uses] == [module_name]
 
 
@@ -1251,8 +1263,8 @@ def test_editable_source_directories(
 
 
 @pytest.mark.parametrize(
-    "direct_url",
-    [
+    argnames="direct_url",
+    argvalues=[
         {"url": 1},
         {"url": "file:///tmp/project", "dir_info": []},
         {

@@ -18,14 +18,14 @@ if TYPE_CHECKING:
     from .conftest import DependencyChain, EditableInstall, NestedInstall
 
 
-def test_find_missing_reqs(tmp_path: Path) -> None:
+def test_find_missing_reqs(*, tmp_path: Path) -> None:
     installed_imported_not_required_package = pytest
     installed_imported_required_package = pip
 
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             not_installed_package_12345==1
             {installed_imported_required_package.__name__}
             """,
@@ -37,8 +37,8 @@ def test_find_missing_reqs(tmp_path: Path) -> None:
 
     source_file = source_dir / "source.py"
     source_file.write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             import pprint
 
             import {installed_imported_not_required_package.__name__}
@@ -82,15 +82,15 @@ def test_uninstalled_import_is_reported(
     required, and we say so rather than passing it over.
     """
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text("pytest\n")
+    fake_requirements_file.write_text(data="pytest\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
 
     source_file = source_dir / "source.py"
-    source_file.write_text("import not_installed_package_12345\n")
+    source_file.write_text(data="import not_installed_package_12345\n")
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     result = find_missing_reqs.find_missing_reqs(
         requirements_filename=fake_requirements_file,
@@ -118,13 +118,15 @@ def test_uninstalled_import_of_requirement_is_not_reported(
     The requirement is in the requirements file, so nothing is missing.
     """
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text("Not-Installed-Package-12345==1\n")
+    fake_requirements_file.write_text(data="Not-Installed-Package-12345==1\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import not_installed_package_12345")
+    (source_dir / "source.py").write_text(
+        data="import not_installed_package_12345",
+    )
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     result = find_missing_reqs.find_missing_reqs(
         requirements_filename=fake_requirements_file,
@@ -155,9 +157,9 @@ def test_main_uninstalled_import_does_not_fail(
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     source_file = source_dir / "source.py"
-    source_file.write_text("import not_installed_package_12345\n")
+    source_file.write_text(data="import not_installed_package_12345\n")
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     find_missing_reqs.main(
         arguments=[
@@ -184,9 +186,11 @@ def test_main_ignore_module_silences_uninstalled_import(
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import not_installed_package_12345")
+    (source_dir / "source.py").write_text(
+        data="import not_installed_package_12345",
+    )
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     find_missing_reqs.main(
         arguments=[
@@ -207,13 +211,13 @@ def test_main_multiple_requirements_files(
     tmp_path: Path,
 ) -> None:
     first_requirements_file = tmp_path / "requirements.txt"
-    first_requirements_file.write_text("pip\n")
+    first_requirements_file.write_text(data="pip\n")
     second_requirements_file = tmp_path / "test-requirements.txt"
-    second_requirements_file.write_text("pytest\n")
+    second_requirements_file.write_text(data="pytest\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pip\nimport pytest\n")
+    (source_dir / "source.py").write_text(data="import pip\nimport pytest\n")
 
     find_missing_reqs.main(
         arguments=[
@@ -241,9 +245,9 @@ def test_main_pyproject_requirements_file(
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pip\nimport pytest\n")
+    (source_dir / "source.py").write_text(data="import pip\nimport pytest\n")
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     with pytest.raises(SystemExit) as excinfo:
         find_missing_reqs.main(
@@ -275,9 +279,9 @@ def test_main_failure(
     source_file = source_dir / "source.py"
     # We need to import something which is installed.
     # We choose `pytest` because we know it is installed.
-    source_file.write_text("import pytest")
+    source_file.write_text(data="import pytest")
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     with pytest.raises(SystemExit) as excinfo:
         find_missing_reqs.main(
@@ -312,15 +316,18 @@ def test_main_use_gitignore(
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / ".gitignore").write_text("ignored.py\n", encoding="utf-8")
+    (source_dir / ".gitignore").write_text(
+        data="ignored.py\n",
+        encoding="utf-8",
+    )
     # We need to import something which is installed.
     # We choose `pytest` because we know it is installed.
     ignored_file = source_dir / "ignored.py"
-    ignored_file.write_text("import pytest")
+    ignored_file.write_text(data="import pytest")
     source_file = source_dir / "source.py"
-    source_file.write_text("import ignored")
+    source_file.write_text(data="import ignored")
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     with pytest.raises(SystemExit) as excinfo:
         find_missing_reqs.main(
@@ -355,7 +362,7 @@ def test_main_use_gitignore(
     ]
 
 
-def test_main_no_spec(capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_no_spec(*, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as excinfo:
         find_missing_reqs.main(arguments=[])
 
@@ -366,6 +373,7 @@ def test_main_no_spec(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_main_missing_requirements_file(
+    *,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
@@ -391,6 +399,7 @@ def test_main_missing_requirements_file(
 
 
 def test_main_missing_source_path(
+    *,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
@@ -414,6 +423,7 @@ def test_main_missing_source_path(
 
 
 def test_main_source_file_parse_error(
+    *,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
@@ -442,15 +452,16 @@ def test_main_source_file_parse_error(
 
 
 def test_main_unnamed_requirement(
+    *,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
     url = "git+ssh://git@example.com/org/repo.git"
-    requirements_file.write_text(f"{url}\n")
+    requirements_file.write_text(data=f"{url}\n")
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pytest\n")
+    (source_dir / "source.py").write_text(data="import pytest\n")
 
     with pytest.raises(SystemExit) as excinfo:
         find_missing_reqs.main(
@@ -485,11 +496,11 @@ def test_main_editable_directory_requirement(
     # pip splits an editable line as a shell does, so a backslash in a
     # Windows path is lost. Windows accepts a forward slash instead.
     directory = editable_install.source_directory.as_posix()
-    requirements_file.write_text(f"-e {directory}\n")
+    requirements_file.write_text(data=f"-e {directory}\n")
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     (source_dir / "source.py").write_text(
-        f"import {editable_install.module_name}\n",
+        data=f"import {editable_install.module_name}\n",
     )
 
     find_missing_reqs.main(
@@ -510,10 +521,10 @@ def test_main_egg_fragment_names_requirement(
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
     url = "git+ssh://git@example.com/org/repo.git#egg=pytest"
-    requirements_file.write_text(f"{url}\n")
+    requirements_file.write_text(data=f"{url}\n")
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pytest\n")
+    (source_dir / "source.py").write_text(data="import pytest\n")
 
     find_missing_reqs.main(
         arguments=[
@@ -526,14 +537,16 @@ def test_main_egg_fragment_names_requirement(
     assert not caplog.records
 
 
-def test_main_debug_reraises_input_error(tmp_path: Path) -> None:
+def test_main_debug_reraises_input_error(*, tmp_path: Path) -> None:
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     requirements_file = tmp_path / "missing-requirements.txt"
 
     with pytest.raises(
         FileNotFoundError,
-        match=re.escape(f"requirements file not found: {requirements_file}"),
+        match=re.escape(
+            pattern=f"requirements file not found: {requirements_file}",
+        ),
     ):
         find_missing_reqs.main(
             arguments=[
@@ -546,8 +559,8 @@ def test_main_debug_reraises_input_error(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("verbose_cfg", "debug_cfg", "expected_log_levels"),
-    [
+    argnames=("verbose_cfg", "debug_cfg", "expected_log_levels"),
+    argvalues=[
         (False, False, {logging.WARNING}),
         (True, False, {logging.INFO, logging.WARNING}),
         (False, True, {logging.DEBUG, logging.INFO, logging.WARNING}),
@@ -584,7 +597,7 @@ def test_logging_config(
     assert log_levels == expected_log_levels
 
 
-def test_main_version(capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_version(*, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         find_missing_reqs.main(arguments=["--version"])
 
@@ -592,6 +605,7 @@ def test_main_version(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_main_warns_when_run_from_another_environment(
+    *,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -601,12 +615,12 @@ def test_main_warns_when_run_from_another_environment(
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pprint")
+    (source_dir / "source.py").write_text(data="import pprint")
 
     # We resolve the path as the warning shows resolved paths, and a
     # temporary directory is reached through a symbolic link on some hosts.
     active_prefix = (tmp_path / "active").resolve()
-    monkeypatch.setenv("VIRTUAL_ENV", str(active_prefix))
+    monkeypatch.setenv(name="VIRTUAL_ENV", value=str(active_prefix))
 
     find_missing_reqs.main(
         arguments=[
@@ -628,6 +642,7 @@ def test_main_warns_when_run_from_another_environment(
 
 
 def test_main_does_not_warn_when_run_from_the_active_environment(
+    *,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -637,9 +652,9 @@ def test_main_does_not_warn_when_run_from_the_active_environment(
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pprint")
+    (source_dir / "source.py").write_text(data="import pprint")
 
-    monkeypatch.setenv("VIRTUAL_ENV", sys.prefix)
+    monkeypatch.setenv(name="VIRTUAL_ENV", value=sys.prefix)
 
     find_missing_reqs.main(
         arguments=[
@@ -664,12 +679,12 @@ def test_editable_requirement_is_missing(
     looking at the project directory which it is installed from.
     """
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text("")
+    fake_requirements_file.write_text(data="")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     source_file = source_dir / "source.py"
-    source_file.write_text(f"import {editable_install.module_name}\n")
+    source_file.write_text(data=f"import {editable_install.module_name}\n")
 
     result = find_missing_reqs.find_missing_reqs(
         requirements_filename=fake_requirements_file,
@@ -697,14 +712,14 @@ def test_own_source_installed_as_editable_is_not_missing(
     not reported.
     """
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text("")
+    fake_requirements_file.write_text(data="")
 
     source_file = (
         editable_install.source_directory
         / editable_install.module_name
         / "uses_own_package.py"
     )
-    source_file.write_text(f"import {editable_install.module_name}\n")
+    source_file.write_text(data=f"import {editable_install.module_name}\n")
 
     result = find_missing_reqs.find_missing_reqs(
         requirements_filename=fake_requirements_file,
@@ -731,12 +746,12 @@ def test_transitive_dependencies_are_reported(
     environment marker is only followed when the marker holds.
     """
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text(f"{dependency_chain.top}\n")
+    fake_requirements_file.write_text(data=f"{dependency_chain.top}\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     (source_dir / "source.py").write_text(
-        f"import {dependency_chain.top_module}\n",
+        data=f"import {dependency_chain.top_module}\n",
     )
 
     result = find_missing_reqs.find_missing_reqs(
@@ -763,12 +778,12 @@ def test_transitive_dependencies_are_not_checked_by_default(
     tmp_path: Path,
 ) -> None:
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text(f"{dependency_chain.top}\n")
+    fake_requirements_file.write_text(data=f"{dependency_chain.top}\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     (source_dir / "source.py").write_text(
-        f"import {dependency_chain.top_module}\n",
+        data=f"import {dependency_chain.top_module}\n",
     )
 
     result = find_missing_reqs.find_missing_reqs(
@@ -790,8 +805,8 @@ def test_listed_transitive_dependencies_are_not_reported(
 ) -> None:
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             {dependency_chain.top}
             {dependency_chain.middle}
             {dependency_chain.bottom}
@@ -804,7 +819,7 @@ def test_listed_transitive_dependencies_are_not_reported(
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     (source_dir / "source.py").write_text(
-        f"import {dependency_chain.top_module}\n",
+        data=f"import {dependency_chain.top_module}\n",
     )
 
     result = find_missing_reqs.find_missing_reqs(
@@ -832,12 +847,12 @@ def test_used_distribution_is_not_reported_as_transitive(
     source and not a second time as a dependency.
     """
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text("")
+    fake_requirements_file.write_text(data="")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     (source_dir / "source.py").write_text(
-        f"import {dependency_chain.top_module}\n",
+        data=f"import {dependency_chain.top_module}\n",
     )
 
     result = find_missing_reqs.find_missing_reqs(
@@ -862,15 +877,15 @@ def test_main_transitive(
 ) -> None:
     """Each unlisted dependency is reported with what requires it."""
     requirements_file = tmp_path / "requirements.txt"
-    requirements_file.write_text(f"{dependency_chain.top}\n")
+    requirements_file.write_text(data=f"{dependency_chain.top}\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     (source_dir / "source.py").write_text(
-        f"import {dependency_chain.top_module}\n",
+        data=f"import {dependency_chain.top_module}\n",
     )
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     with pytest.raises(SystemExit) as excinfo:
         find_missing_reqs.main(
@@ -911,12 +926,12 @@ def test_import_installed_within_working_directory_is_missing(
     See https://github.com/adamtheturtle/pip-check-reqs/issues/75.
     """
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text("")
+    fake_requirements_file.write_text(data="")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     source_file = source_dir / "source.py"
-    source_file.write_text(f"import {nested_install.module_name}\n")
+    source_file.write_text(data=f"import {nested_install.module_name}\n")
 
     result = find_missing_reqs.find_missing_reqs(
         requirements_filename=fake_requirements_file,
