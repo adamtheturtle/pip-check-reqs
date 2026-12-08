@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(name=__name__)
 
 
-@dataclass(frozen=False, kw_only=True)
+@dataclass(frozen=True, kw_only=True)
 class MissingRequirements:
     """The requirements which no requirements file lists."""
 
@@ -76,24 +76,25 @@ def find_missing_reqs(
         explicit=explicit,
     )
 
-    missing = MissingRequirements(
-        used={
-            name: uses for name, uses in used.items() if name not in explicit
-        },
-    )
+    missing_used = {
+        name: uses for name, uses in used.items() if name not in explicit
+    }
     if not transitive:
-        return missing
+        return MissingRequirements(used=missing_used)
 
     # A used distribution is reported with the imports which use it, so we
     # do not report it a second time as a dependency of another.
-    missing.transitive = {
+    missing_transitive = {
         name: required_by
         for name, required_by in common.transitive_dependencies(
             names=used,
         ).items()
         if name not in explicit and name not in used
     }
-    return missing
+    return MissingRequirements(
+        used=missing_used,
+        transitive=missing_transitive,
+    )
 
 
 def _report_uninstalled_imports(
