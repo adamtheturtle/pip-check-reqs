@@ -58,9 +58,9 @@ docs-lint = [
   "doc8==2.0.0",
   "doc8-inline-markup==2026.11.18.3; python_version>='3.12'",
 ]
-format-dedent = [ "format-dedent==0.2.0" ]
 # The prek hook installs only this group to run Fixit without the dev dependencies.
-fixit = ["fixit==2.2.1"]
+fixit = [ "fixit==2.2.1" ]
+format-dedent = [ "format-dedent==0.2.0" ]
 
 [tool.setuptools]
 packages = [
@@ -264,8 +264,8 @@ ignore_definitions = [
 ]
 
 [tool.fixit]
-disable = ["fixit.rules"]
+disable = [ "fixit.rules" ]
 enable = [
-    "fixit.rules:NoNamedTuple",
-    "fixit.rules.extra:ExplicitFrozenDataclass",
+  "fixit.rules:NoNamedTuple",
+  "fixit.rules.extra:ExplicitFrozenDataclass",
 ]
