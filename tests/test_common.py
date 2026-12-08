@@ -50,7 +50,10 @@ def test_package_path(*, path: Path, result: Path | None) -> None:
 
 
 def test_found_module() -> None:
-    found_module = common.FoundModule(modname="spam", filename=Path("ham"))
+    found_module = common.FoundModule.from_path(
+        modname="spam",
+        filename=Path("ham"),
+    )
     assert found_module.modname == "spam"
     assert found_module.filename == Path("ham").resolve()
     assert not found_module.locations

@@ -140,7 +140,7 @@ class ImportLocation:
     lineno: int
 
 
-@dataclass(frozen=False, kw_only=True)
+@dataclass(frozen=True, kw_only=True)
 class FoundModule:
     """A module with uses in the source."""
 
@@ -150,8 +150,10 @@ class FoundModule:
         default_factory=list[ImportLocation],
     )
 
-    def __post_init__(self) -> None:
-        self.filename = Path(self.filename).resolve()
+    @classmethod
+    def from_path(cls, *, modname: str, filename: Path) -> FoundModule:
+        """Resolve the module path before creating the record."""
+        return cls(modname=modname, filename=filename.resolve())
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -368,7 +370,7 @@ class _ImportVisitor(ast.NodeVisitor):
                     # The origin of a package is its ``__init__.py``, and we
                     # want the directory of the package itself.
                     modpath_path = modpath_path.parent
-                self._modules[modname] = FoundModule(
+                self._modules[modname] = FoundModule.from_path(
                     modname=modname,
                     filename=modpath_path,
                 )
