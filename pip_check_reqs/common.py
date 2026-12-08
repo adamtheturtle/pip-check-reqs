@@ -140,7 +140,7 @@ class ImportLocation:
     lineno: int
 
 
-@dataclass(kw_only=True)
+@dataclass(frozen=False, kw_only=True)
 class FoundModule:
     """A module with uses in the source."""
 
@@ -154,7 +154,7 @@ class FoundModule:
         self.filename = Path(self.filename).resolve()
 
 
-@dataclass(kw_only=True)
+@dataclass(frozen=False, kw_only=True)
 class ImportedModules:
     """The modules which the scanned source imports."""
 

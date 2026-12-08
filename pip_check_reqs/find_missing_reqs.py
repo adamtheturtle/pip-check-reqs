@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(name=__name__)
 
 
-@dataclass(kw_only=True)
+@dataclass(frozen=False, kw_only=True)
 class MissingRequirements:
     """The requirements which no requirements file lists."""
 
