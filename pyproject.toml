@@ -260,3 +260,10 @@ ignore_definitions = [
   "pip_check_reqs.common._ImportVisitor.visit_ImportFrom",
   "pip_check_reqs.common._ImportVisitor.visit_Try",
 ]
+
+[tool.fixit]
+disable = ["fixit.rules"]
+enable = [
+    "fixit.rules:NoNamedTuple",
+    "fixit.rules.extra:ExplicitFrozenDataclass",
+]
