@@ -406,10 +406,10 @@ hooks = [
   {
     id = "fixit",
     name = "Check Python code with Fixit",
-    entry = "fixit lint pip_check_reqs",
+    entry = "uv run --isolated --only-group fixit fixit lint pip_check_reqs",
     language = "python",
     pass_filenames = false,
-    additional_dependencies = ["fixit==2.2.1"],
+    additional_dependencies = ["uv==0.12.10"],
     stages = ["pre-commit"],
     files = { glob = ["pip_check_reqs/**", "pyproject.toml", "prek.toml"] },
     groups = ["lint-pre-commit"],
