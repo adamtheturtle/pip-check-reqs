@@ -20,11 +20,11 @@ if TYPE_CHECKING:
     from .conftest import EditableInstall
 
 
-def test_requirements_file_specs(tmp_path: Path) -> None:
+def test_requirements_file_specs(*, tmp_path: Path) -> None:
     """Each line of a requirements file gives a record of the requirement."""
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(
-        'foobar==1\nbarfoo==2; python_version < "2.0"\n',
+        data='foobar==1\nbarfoo==2; python_version < "2.0"\n',
     )
 
     specs = list(
@@ -41,9 +41,9 @@ def test_requirements_file_specs(tmp_path: Path) -> None:
     assert not specs[1].marker.evaluate()
 
 
-def _spec(text: str) -> requirements.RequirementSpec:
+def _spec(text: str, /) -> requirements.RequirementSpec:
     """Return a requirement record for a requirement string."""
-    requirement = Requirement(text)
+    requirement = Requirement(requirement_string=text)
     return requirements.RequirementSpec(
         name=requirement.name,
         marker=requirement.marker,
@@ -94,12 +94,13 @@ def test_find_required_modules_keeps_incompatible() -> None:
 
 
 def test_requirements_file_specs_marker_with_quoted_semicolon(
+    *,
     tmp_path: Path,
 ) -> None:
     """A ``;`` inside a quoted marker value does not end the marker."""
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(
-        'spam==1; python_version < "2.0" or platform_release == "a;b"\n'
+        data='spam==1; python_version < "2.0" or platform_release == "a;b"\n'
         'eggs==3; python_version > "2.0" or platform_release == "a;b"\n',
     )
 
@@ -115,10 +116,13 @@ def test_requirements_file_specs_marker_with_quoted_semicolon(
     assert eggs_marker.evaluate()
 
 
-def test_requirements_file_specs_unnamed_requirement(tmp_path: Path) -> None:
+def test_requirements_file_specs_unnamed_requirement(
+    *,
+    tmp_path: Path,
+) -> None:
     fake_requirements_file = tmp_path / "requirements.txt"
     url = "git+ssh://git@example.com/org/repo.git"
-    fake_requirements_file.write_text(f"foobar==1\n{url}\n")
+    fake_requirements_file.write_text(data=f"foobar==1\n{url}\n")
 
     with pytest.raises(ValueError, match="requirement has no name") as excinfo:
         list(requirements.requirements_file_specs(path=fake_requirements_file))
@@ -131,18 +135,19 @@ def test_requirements_file_specs_unnamed_requirement(tmp_path: Path) -> None:
 
 
 def test_requirements_file_specs_egg_fragment_names_requirement(
+    *,
     tmp_path: Path,
 ) -> None:
     fake_requirements_file = tmp_path / "requirements.txt"
     url = "git+ssh://git@example.com/org/repo.git#egg=repo"
-    fake_requirements_file.write_text(f"foobar==1\n{url}\n")
+    fake_requirements_file.write_text(data=f"foobar==1\n{url}\n")
 
     specs = requirements.requirements_file_specs(path=fake_requirements_file)
 
     assert [spec.name for spec in specs] == ["foobar", "repo"]
 
 
-def test_pyproject_specs(tmp_path: Path) -> None:
+def test_pyproject_specs(*, tmp_path: Path) -> None:
     """Each ``[project]`` dependency gives a record of the requirement."""
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
@@ -170,7 +175,7 @@ def test_pyproject_specs(tmp_path: Path) -> None:
     assert not specs[1].marker.evaluate()
 
 
-def test_pyproject_specs_no_project_table(tmp_path: Path) -> None:
+def test_pyproject_specs_no_project_table(*, tmp_path: Path) -> None:
     """A file with no ``[project]`` table declares no requirements."""
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(data='[build-system]\nrequires = ["setuptools"]\n')
@@ -178,7 +183,7 @@ def test_pyproject_specs_no_project_table(tmp_path: Path) -> None:
     assert not list(requirements.pyproject_specs(path=pyproject))
 
 
-def test_pyproject_specs_no_dependencies(tmp_path: Path) -> None:
+def test_pyproject_specs_no_dependencies(*, tmp_path: Path) -> None:
     """A ``[project]`` table with no dependencies declares no requirements."""
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(data='[project]\nname = "spam"\n')
@@ -186,7 +191,7 @@ def test_pyproject_specs_no_dependencies(tmp_path: Path) -> None:
     assert not list(requirements.pyproject_specs(path=pyproject))
 
 
-def test_pyproject_specs_invalid_requirement(tmp_path: Path) -> None:
+def test_pyproject_specs_invalid_requirement(*, tmp_path: Path) -> None:
     """A dependency which is not a requirement string gives an error."""
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
@@ -197,7 +202,7 @@ def test_pyproject_specs_invalid_requirement(tmp_path: Path) -> None:
         list(requirements.pyproject_specs(path=pyproject))
 
 
-def test_requirement_specs_pyproject(tmp_path: Path) -> None:
+def test_requirement_specs_pyproject(*, tmp_path: Path) -> None:
     """A file named ``pyproject.toml`` is read as a project file."""
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
@@ -209,7 +214,7 @@ def test_requirement_specs_pyproject(tmp_path: Path) -> None:
     assert [spec.name for spec in specs] == ["foobar"]
 
 
-def test_requirement_specs_requirements_file(tmp_path: Path) -> None:
+def test_requirement_specs_requirements_file(*, tmp_path: Path) -> None:
     """Any other file is read as a requirements file."""
     requirements_file = tmp_path / "requirements.txt"
     requirements_file.write_text(data="foobar==1\n")
@@ -219,7 +224,7 @@ def test_requirement_specs_requirements_file(tmp_path: Path) -> None:
     assert [spec.name for spec in specs] == ["foobar"]
 
 
-def _editable_line(directory: Path) -> str:
+def _editable_line(directory: Path, /) -> str:
     """Return an ``-e`` requirement line for a directory.
 
     pip splits an editable line as a shell does, so a backslash in a Windows
@@ -228,14 +233,14 @@ def _editable_line(directory: Path) -> str:
     return f"-e {directory.as_posix()}"
 
 
-def _file_url_line(directory: Path) -> str:
+def _file_url_line(directory: Path, /) -> str:
     """Return a ``file`` URL requirement line for a directory."""
     return directory.as_uri()
 
 
 @pytest.mark.parametrize(
-    "line_for_directory",
-    [
+    argnames="line_for_directory",
+    argvalues=[
         pytest.param(_editable_line, id="editable"),
         pytest.param(str, id="not editable"),
         pytest.param(_file_url_line, id="file URL"),
@@ -255,7 +260,7 @@ def test_requirements_file_specs_installed_directory_requirement(
     """
     fake_requirements_file = tmp_path / "requirements.txt"
     line = line_for_directory(editable_install.source_directory)
-    fake_requirements_file.write_text(f"foobar==1\n{line}\n")
+    fake_requirements_file.write_text(data=f"foobar==1\n{line}\n")
 
     specs = requirements.requirements_file_specs(path=fake_requirements_file)
 
@@ -277,9 +282,9 @@ def test_requirements_file_specs_relative_directory_requirement(
     working directory, as ``-e .`` does, while the install records an
     absolute ``file`` URL.
     """
-    monkeypatch.chdir(editable_install.source_directory)
+    monkeypatch.chdir(path=editable_install.source_directory)
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text("-e .\n")
+    fake_requirements_file.write_text(data="-e .\n")
 
     specs = requirements.requirements_file_specs(path=fake_requirements_file)
 
@@ -289,8 +294,8 @@ def test_requirements_file_specs_relative_directory_requirement(
 
 
 @pytest.mark.parametrize(
-    ("line", "direct_url"),
-    [
+    argnames=("line", "direct_url"),
+    argvalues=[
         pytest.param(
             "git+https://example.com/org/repo.git@v1.0#subdirectory=sub",
             {
@@ -343,7 +348,7 @@ def test_requirements_file_specs_installed_url_requirement(
     requirements.direct_url_distribution_names.cache_clear()
 
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text(f"foobar==1\n{line}\n")
+    fake_requirements_file.write_text(data=f"foobar==1\n{line}\n")
 
     try:
         specs = list(
@@ -356,6 +361,7 @@ def test_requirements_file_specs_installed_url_requirement(
 
 
 def test_requirements_file_specs_unparseable_requirement(
+    *,
     tmp_path: Path,
 ) -> None:
     """A requirement which pip cannot read is reported as an input error.
@@ -366,7 +372,7 @@ def test_requirements_file_specs_unparseable_requirement(
     empty_directory = tmp_path / "empty"
     empty_directory.mkdir()
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text(f"{empty_directory}\n")
+    fake_requirements_file.write_text(data=f"{empty_directory}\n")
 
     with pytest.raises(ValueError, match="could not parse") as excinfo:
         list(requirements.requirements_file_specs(path=fake_requirements_file))

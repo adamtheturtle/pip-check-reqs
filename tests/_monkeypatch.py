@@ -6,7 +6,7 @@ from typing import Protocol
 class _SyspathPrepender(Protocol):
     """The part of ``pytest.MonkeyPatch`` used to prepend import paths."""
 
-    def syspath_prepend(self, path: str) -> None:
+    def syspath_prepend(self, path: str, /) -> None:
         """Prepend a path and invalidate import caches."""
 
 

@@ -361,7 +361,7 @@ hooks = [
     entry = "strict-kwargs check",
     language = "python",
     additional_dependencies = ["strict-kwargs==2026.12.7.post4"],
-    files = { glob = "pip_check_reqs/**" },
+    files = { glob = ["pip_check_reqs/**", "tests/**"] },
     types = ["python"],
     stages = ["pre-commit"],
     groups = ["lint-pre-commit"],
