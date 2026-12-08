@@ -91,7 +91,10 @@ def find_missing_reqs(
         ).items()
         if name not in explicit and name not in used
     }
-    return MissingRequirements(used=missing_used, transitive=missing_transitive)
+    return MissingRequirements(
+        used=missing_used,
+        transitive=missing_transitive,
+    )
 
 
 def _report_uninstalled_imports(
