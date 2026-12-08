@@ -390,12 +390,12 @@ hooks = [
   {
     id = "pydoclint",
     name = "Check Python docstrings",
-    entry = "uv run --group=dev pydoclint pip_check_reqs",
+    entry = "uv run --group=dev pydoclint pip_check_reqs tests",
     language = "python",
     pass_filenames = false,
     additional_dependencies = ["uv==0.12.10"],
     stages = ["pre-commit"],
-    files = { glob = ["pip_check_reqs/**", "prek.toml", ".pre-commit-config.yaml", "pyproject.toml"] },
+    files = { glob = ["pip_check_reqs/**", "prek.toml", ".pre-commit-config.yaml", "pyproject.toml", "tests/**"] },
     groups = ["lint-pre-commit"],
   },
 ]
