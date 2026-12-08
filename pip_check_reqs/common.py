@@ -140,7 +140,7 @@ class ImportLocation:
     lineno: int
 
 
-@dataclass(frozen=False, kw_only=True)
+@dataclass(frozen=True, kw_only=True)
 class FoundModule:
     """A module with uses in the source."""
 
@@ -151,10 +151,10 @@ class FoundModule:
     )
 
     def __post_init__(self) -> None:
-        self.filename = Path(self.filename).resolve()
+        object.__setattr__(self, "filename", Path(self.filename).resolve())
 
 
-@dataclass(frozen=False, kw_only=True)
+@dataclass(frozen=True, kw_only=True)
 class ImportedModules:
     """The modules which the scanned source imports."""
 
