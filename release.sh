@@ -22,6 +22,7 @@ if git rev-parse --verify --quiet "refs/tags/${version}" > /dev/null; then
 fi
 
 uv build --no-sources
+uvx twine@7.0.0 check --strict dist/*
 
 pypi_token="${UV_PUBLISH_TOKEN:-}"
 if [[ -z "$pypi_token" ]]; then
