@@ -69,7 +69,7 @@ packages = [
 ]
 dynamic.dependencies = { file = "requirements.txt" }
 dynamic.optional-dependencies = { dev = { file = "test-requirements.txt" } }
-dynamic.readme = { file = "README.rst", content-type = "text/x-rst" }
+dynamic.readme = { file = "README.md", content-type = "text/markdown" }
 dynamic.version = { attr = "pip_check_reqs.__version__" }
 
 [tool.uv]
