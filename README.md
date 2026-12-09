@@ -39,7 +39,8 @@ This would find anything that is listed in requirements.txt but that is not impo
 Each warning includes the file and line of the import.
 Suppress a warning with `--ignore-module` if the import is conditional, or if the module comes from a path which you do not give to `pip-missing-reqs`.
 
-An import in a `try` block which catches `ImportError` is a soft dependency: the code runs whether or not the module is installed. `pip-missing-reqs` does not warn about such an import when the module is not installed:
+An import in a `try` block which catches `ImportError` is a soft dependency: the code runs whether or not the module is installed.
+`pip-missing-reqs` does not warn about such an import when the module is not installed:
 
     try:
         import Levenshtein
