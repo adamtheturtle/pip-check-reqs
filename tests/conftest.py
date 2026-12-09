@@ -17,7 +17,7 @@ import pytest
 from pip_check_reqs import common, requirements
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator
+    from collections.abc import Callable, Generator, Iterable, Iterator
 
 # On Python 3.10, pip reads the environment through ``pkg_resources``, whose
 # working set is a snapshot taken when it was first imported. A distribution
@@ -29,7 +29,7 @@ os.environ["_PIP_USE_IMPORTLIB_METADATA"] = "1"
 
 
 @contextmanager
-def working_directory(*, path: Path) -> Iterator[None]:
+def working_directory(*, path: Path) -> Generator[None, None, None]:
     """Run a path-dependent test from its temporary project directory."""
     previous = Path.cwd()
     os.chdir(path=path)
