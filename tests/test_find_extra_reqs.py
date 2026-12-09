@@ -19,14 +19,14 @@ if TYPE_CHECKING:
     from .conftest import EditableInstall, NestedInstall
 
 
-def test_find_extra_reqs(tmp_path: Path) -> None:
+def test_find_extra_reqs(*, tmp_path: Path) -> None:
     installed_not_imported_required_package = pytest
     installed_imported_required_package = pip
 
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             not_installed_package_12345==1
             {installed_imported_required_package.__name__}
             {installed_not_imported_required_package.__name__}
@@ -39,8 +39,8 @@ def test_find_extra_reqs(tmp_path: Path) -> None:
 
     source_file = source_dir / "source.py"
     source_file.write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             import pprint
 
             import {installed_imported_required_package.__name__}
@@ -73,15 +73,15 @@ def test_uninstalled_requirement_is_not_extra(
     requirement is used, even when the code imports it.
     """
     fake_requirements_file = tmp_path / "requirements.txt"
-    fake_requirements_file.write_text("not_installed_package_12345==1\n")
+    fake_requirements_file.write_text(data="not_installed_package_12345==1\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
 
     source_file = source_dir / "source.py"
-    source_file.write_text("import not_installed_package_12345\n")
+    source_file.write_text(data="import not_installed_package_12345\n")
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     result = find_extra_reqs.find_extra_reqs(
         requirements_filename=fake_requirements_file,
@@ -110,13 +110,13 @@ def test_main_failure(
 
     requirements_file = tmp_path / "requirements.txt"
     requirements_file.write_text(
-        installed_not_imported_required_package.__name__,
+        data=installed_not_imported_required_package.__name__,
     )
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     with pytest.raises(SystemExit) as excinfo:
         find_extra_reqs.main(
@@ -150,9 +150,9 @@ def test_main_pyproject_requirements_file(
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pip\n")
+    (source_dir / "source.py").write_text(data="import pip\n")
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     with pytest.raises(SystemExit) as excinfo:
         find_extra_reqs.main(
@@ -185,8 +185,8 @@ def test_main_ignore_requirement(
 
     requirements_file = tmp_path / "requirements.txt"
     requirements_file.write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             {ignored_package.__name__}
             {reported_package.__name__}
             """,
@@ -196,7 +196,7 @@ def test_main_ignore_requirement(
     source_dir = tmp_path / "source"
     source_dir.mkdir()
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     with pytest.raises(SystemExit) as excinfo:
         find_extra_reqs.main(
@@ -226,12 +226,12 @@ def test_main_ignore_requirement_glob(
     ignored_package = pytest
 
     requirements_file = tmp_path / "requirements.txt"
-    requirements_file.write_text(f"{ignored_package.__name__}\n")
+    requirements_file.write_text(data=f"{ignored_package.__name__}\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     find_extra_reqs.main(
         arguments=[
@@ -261,16 +261,19 @@ def test_main_use_gitignore(
     imported_package = pytest
 
     requirements_file = tmp_path / "requirements.txt"
-    requirements_file.write_text(f"{imported_package.__name__}\n")
+    requirements_file.write_text(data=f"{imported_package.__name__}\n")
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / ".gitignore").write_text("ignored.py\n", encoding="utf-8")
+    (source_dir / ".gitignore").write_text(
+        data="ignored.py\n",
+        encoding="utf-8",
+    )
     (source_dir / "ignored.py").write_text(
-        f"import {imported_package.__name__}",
+        data=f"import {imported_package.__name__}",
     )
 
-    caplog.set_level(logging.WARNING)
+    caplog.set_level(level=logging.WARNING)
 
     find_extra_reqs.main(
         arguments=[
@@ -299,7 +302,7 @@ def test_main_use_gitignore(
     ]
 
 
-def test_main_no_spec(capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_no_spec(*, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as excinfo:
         find_extra_reqs.main(arguments=[])
 
@@ -310,6 +313,7 @@ def test_main_no_spec(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_main_missing_requirements_file(
+    *,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
@@ -335,6 +339,7 @@ def test_main_missing_requirements_file(
 
 
 def test_main_missing_source_path(
+    *,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
@@ -358,6 +363,7 @@ def test_main_missing_source_path(
 
 
 def test_main_source_file_parse_error(
+    *,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
@@ -385,14 +391,16 @@ def test_main_source_file_parse_error(
     )
 
 
-def test_main_debug_reraises_input_error(tmp_path: Path) -> None:
+def test_main_debug_reraises_input_error(*, tmp_path: Path) -> None:
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     requirements_file = tmp_path / "missing-requirements.txt"
 
     with pytest.raises(
         FileNotFoundError,
-        match=re.escape(f"requirements file not found: {requirements_file}"),
+        match=re.escape(
+            pattern=f"requirements file not found: {requirements_file}",
+        ),
     ):
         find_extra_reqs.main(
             arguments=[
@@ -405,8 +413,8 @@ def test_main_debug_reraises_input_error(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("expected_log_levels", "verbose_cfg", "debug_cfg"),
-    [
+    argnames=("expected_log_levels", "verbose_cfg", "debug_cfg"),
+    argvalues=[
         ({logging.WARNING}, False, False),
         ({logging.INFO, logging.WARNING}, True, False),
         ({logging.DEBUG, logging.INFO, logging.WARNING}, False, True),
@@ -446,7 +454,7 @@ def test_logging_config(
     assert log_levels == expected_log_levels
 
 
-def test_main_version(capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_version(*, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         find_extra_reqs.main(arguments=["--version"])
 
@@ -454,6 +462,7 @@ def test_main_version(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_main_warns_when_run_from_another_environment(
+    *,
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
@@ -461,7 +470,7 @@ def test_main_warns_when_run_from_another_environment(
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pprint")
+    (source_dir / "source.py").write_text(data="import pprint")
 
     # We resolve the path as the warning shows resolved paths, and a
     # temporary directory is reached through a symbolic link on some hosts.
@@ -488,6 +497,7 @@ def test_main_warns_when_run_from_another_environment(
 
 
 def test_main_does_not_warn_when_run_from_the_active_environment(
+    *,
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
@@ -495,7 +505,7 @@ def test_main_does_not_warn_when_run_from_the_active_environment(
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
-    (source_dir / "source.py").write_text("import pprint")
+    (source_dir / "source.py").write_text(data="import pprint")
 
     result = run_python(
         code=(
@@ -523,13 +533,13 @@ def test_editable_requirement_is_not_extra(
     """
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(
-        editable_install.distribution_name + "\n",
+        data=editable_install.distribution_name + "\n",
     )
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     source_file = source_dir / "source.py"
-    source_file.write_text(f"import {editable_install.module_name}\n")
+    source_file.write_text(data=f"import {editable_install.module_name}\n")
 
     result = find_extra_reqs.find_extra_reqs(
         requirements_filename=fake_requirements_file,
@@ -552,13 +562,13 @@ def test_editable_requirement_not_imported_is_extra(
     """A requirement installed in editable mode is extra when not imported."""
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(
-        editable_install.distribution_name + "\n",
+        data=editable_install.distribution_name + "\n",
     )
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     source_file = source_dir / "source.py"
-    source_file.write_text("import pprint\n")
+    source_file.write_text(data="import pprint\n")
 
     result = find_extra_reqs.find_extra_reqs(
         requirements_filename=fake_requirements_file,
@@ -587,13 +597,13 @@ def test_requirement_installed_within_working_directory_is_not_extra(
     """
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(
-        nested_install.distribution_name + "\n",
+        data=nested_install.distribution_name + "\n",
     )
 
     source_dir = tmp_path / "source"
     source_dir.mkdir()
     source_file = source_dir / "source.py"
-    source_file.write_text(f"import {nested_install.module_name}\n")
+    source_file.write_text(data=f"import {nested_install.module_name}\n")
 
     result = run_python(
         code=(

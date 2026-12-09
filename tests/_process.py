@@ -1,4 +1,4 @@
-"""Subprocesses for tests that need an independent working environment."""
+"""Run tests in an independent working environment."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def run_python(
 ) -> subprocess.CompletedProcess[str]:
     """Run a fixed test program with isolated environment settings."""
     return subprocess.run(  # noqa: S603 - fixed test command
-        [sys.executable, "-c", code, *args],
+        args=[sys.executable, "-c", code, *args],
         cwd=cwd,
         env={**os.environ, **environment},
         capture_output=True,

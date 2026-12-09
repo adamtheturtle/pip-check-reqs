@@ -27,14 +27,14 @@ if TYPE_CHECKING:
 os.environ["_PIP_USE_IMPORTLIB_METADATA"] = "1"
 
 
-@pytest.fixture
-def add_site_directory() -> Iterator[Callable[[Path], None]]:
+@pytest.fixture(name="add_site_directory")
+def fixture_add_site_directory() -> Iterator[Callable[[Path], None]]:
     """Register temporary installations using Python's site directory API."""
     original = sys.path.copy()
 
-    def register(directory: Path) -> None:
+    def register(directory: Path, /) -> None:
         """Make a test install and its import hooks visible."""
-        site.addsitedir(str(directory))
+        site.addsitedir(sitedir=str(directory))
 
     try:
         yield register
@@ -42,7 +42,7 @@ def add_site_directory() -> Iterator[Callable[[Path], None]]:
         sys.path[:] = original
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class EditableInstall:
     """A distribution installed in editable mode."""
 
@@ -69,13 +69,13 @@ def write_dist_info(
     normalized_name = distribution_name.replace("-", "_")
     dist_info = site_packages / f"{normalized_name}-1.0.dist-info"
     dist_info.mkdir(parents=True)
-    (dist_info / "INSTALLER").write_text("pip\n", encoding="utf-8")
+    (dist_info / "INSTALLER").write_text(data="pip\n", encoding="utf-8")
     requires_dist = "".join(
         f"Requires-Dist: {requirement}\n" for requirement in requires
     )
     (dist_info / "METADATA").write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             Metadata-Version: 2.1
             Name: {distribution_name}
             Version: 1.0
@@ -87,18 +87,19 @@ def write_dist_info(
     # An editable install records the import hook which pip installed, and
     # not the modules of the distribution.
     (dist_info / "RECORD").write_text(
-        f"{dist_info.name}/METADATA,,\n",
+        data=f"{dist_info.name}/METADATA,,\n",
         encoding="utf-8",
     )
     if direct_url is not None:
         (dist_info / "direct_url.json").write_text(
-            json.dumps(direct_url),
+            data=json.dumps(obj=direct_url),
             encoding="utf-8",
         )
 
 
 @pytest.fixture
 def editable_install(
+    *,
     tmp_path: Path,
     add_site_directory: Callable[[Path], None],
 ) -> Iterator[EditableInstall]:
@@ -120,8 +121,8 @@ def editable_install(
     # the directory must have a ``pyproject.toml`` to be written in a
     # requirements file.
     (source_directory / "pyproject.toml").write_text(
-        textwrap.dedent(
-            f"""\
+        data=textwrap.dedent(
+            text=f"""\
             [project]
             name = "{distribution_name}"
             version = "1.0"
@@ -162,7 +163,7 @@ def editable_install(
     requirements.direct_url_distribution_names.cache_clear()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class NestedInstall:
     """A distribution installed under the working directory."""
 
@@ -173,6 +174,7 @@ class NestedInstall:
 
 @pytest.fixture
 def nested_install(
+    *,
     tmp_path: Path,
 ) -> NestedInstall:
     """Install a distribution in an environment inside the working directory.
@@ -207,7 +209,7 @@ def nested_install(
     )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class DependencyChain:
     """Installed distributions which depend on one another.
 
@@ -232,6 +234,7 @@ class DependencyChain:
 
 @pytest.fixture
 def dependency_chain(
+    *,
     tmp_path: Path,
     add_site_directory: Callable[[Path], None],
 ) -> Iterator[DependencyChain]:

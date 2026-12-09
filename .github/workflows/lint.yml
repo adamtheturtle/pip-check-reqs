@@ -19,7 +19,7 @@ jobs:
       matrix:
         python-version: ["3.14"]
         os: [ubuntu-latest, windows-latest]
-        hook-stage: [pre-commit, pre-push, manual]
+        group: [lint-pre-commit, lint-pre-push, lint-manual]
 
     runs-on: ${{ matrix.os }}
 
@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: "Install uv"
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: "**/*requirements.txt"
@@ -40,7 +40,7 @@ jobs:
           prek-version: 0.5.2
           cache: false
           extra-args: >-
-            --all-files --hook-stage ${{ matrix.hook-stage }} --verbose
+            --all-files --group ${{ matrix.group }} --verbose
         env:
           UV_NO_CACHE: "1"
           UV_PYTHON: ${{ matrix.python-version }}

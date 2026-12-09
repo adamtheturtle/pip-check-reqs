@@ -16,14 +16,14 @@ from pip_check_reqs import common, requirements
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-log = logging.getLogger(__name__)
+log = logging.getLogger(name=__name__)
 
 
-@dataclass
+@dataclass(frozen=True, kw_only=True)
 class MissingRequirements:
     """The requirements which no requirements file lists."""
 
-    used: list[tuple[NormalizedName, list[common.FoundModule]]]
+    used: dict[NormalizedName, list[common.FoundModule]]
     """Distributions the source imports, each with the modules it imports."""
 
     transitive: dict[NormalizedName, set[NormalizedName]] = field(
@@ -37,12 +37,12 @@ class MissingRequirements:
 
 
 def find_missing_reqs(
+    *,
     requirements_filename: Path,
     paths: Iterable[Path],
     ignore_files_function: Callable[[Path], bool],
     ignore_modules_function: Callable[[str], bool],
     additional_requirements_filenames: Iterable[Path] = (),
-    *,
     transitive: bool = False,
     use_gitignore: bool,
 ) -> MissingRequirements:
@@ -76,27 +76,30 @@ def find_missing_reqs(
         explicit=explicit,
     )
 
-    missing = MissingRequirements(
-        used=[(name, used[name]) for name in used if name not in explicit],
-    )
+    missing_used = {
+        name: uses for name, uses in used.items() if name not in explicit
+    }
     if not transitive:
-        return missing
+        return MissingRequirements(used=missing_used)
 
     # A used distribution is reported with the imports which use it, so we
     # do not report it a second time as a dependency of another.
-    missing.transitive = {
+    missing_transitive = {
         name: required_by
         for name, required_by in common.transitive_dependencies(
             names=used,
         ).items()
         if name not in explicit and name not in used
     }
-    return missing
+    return MissingRequirements(
+        used=missing_used,
+        transitive=missing_transitive,
+    )
 
 
 def _report_uninstalled_imports(
     *,
-    uninstalled: dict[str, list[tuple[str, int]]],
+    uninstalled: dict[str, list[common.ImportLocation]],
     explicit: set[NormalizedName],
 ) -> None:
     """Warn about imports of modules which are not installed.
@@ -107,17 +110,17 @@ def _report_uninstalled_imports(
     both an import of the wrong name and a package uninstalled by mistake.
     """
     for modname, locations in uninstalled.items():
-        if canonicalize_name(modname) in explicit:
+        if canonicalize_name(name=modname) in explicit:
             # The requirement is listed but not installed, so there is
             # nothing to report: the import is accounted for.
             continue
 
-        for filename, lineno in locations:
+        for location in locations:
             log.warning(
                 "%s:%s module=%s is not installed, so we cannot tell which "
                 "requirement provides it",
-                filename,
-                lineno,
+                location.filename,
+                location.lineno,
                 modname,
             )
 
@@ -125,13 +128,13 @@ def _report_uninstalled_imports(
 def _report_missing(*, missing: MissingRequirements) -> None:
     """Warn about each requirement which no requirements file lists."""
     log.warning("Missing requirements:")
-    for name, uses in missing.used:
+    for name, uses in missing.used.items():
         for use in uses:
-            for filename, lineno in use.locations:
+            for location in use.locations:
                 log.warning(
                     "%s:%s dist=%s module=%s",
-                    filename,
-                    lineno,
+                    location.filename,
+                    location.lineno,
                     name,
                     use.modname,
                 )
@@ -143,7 +146,7 @@ def _report_missing(*, missing: MissingRequirements) -> None:
         )
 
 
-def main(arguments: list[str] | None = None) -> None:
+def main(*, arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", type=Path, nargs="*")
     parser.add_argument(
@@ -218,14 +221,14 @@ def main(arguments: list[str] | None = None) -> None:
         help="display version information",
     )
 
-    parse_result = parser.parse_args(arguments)
+    parse_result = parser.parse_args(args=arguments)
 
     if parse_result.version:
         sys.stdout.write(common.version_info() + "\n")
         sys.exit(0)
 
     if not parse_result.paths:
-        parser.error("no source files or directories specified")
+        parser.error(message="no source files or directories specified")
 
     requirements_filenames = parse_result.requirements_filenames or [
         Path("requirements.txt"),
@@ -240,9 +243,9 @@ def main(arguments: list[str] | None = None) -> None:
         debug=parse_result.debug,
         verbose=parse_result.verbose,
     )
-    log.setLevel(level)
-    common.log.setLevel(level)
-    requirements.log.setLevel(level)
+    log.setLevel(level=level)
+    common.log.setLevel(level=level)
+    requirements.log.setLevel(level=level)
 
     log.info(common.version_info())
     common.report_wrong_environment(stream=sys.stderr)

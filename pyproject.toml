@@ -49,13 +49,19 @@ scripts.pip-missing-reqs = "pip_check_reqs.find_missing_reqs:main"
 
 [dependency-groups]
 dev = [
+  "import-linter==2.15",
+  "no-tuple-returns==2026.12.7; python_version>='3.11'",
   "patch-linter==1.0.0; python_version>='3.11'",
+  "pydoclint==0.12.0",
   "snapper-fmt==0.11.10",
 ]
 docs-lint = [
   "doc8==2.0.0",
   "doc8-inline-markup==2026.11.18.3; python_version>='3.12'",
 ]
+# The prek hook installs only this group to run Fixit without the dev dependencies.
+fixit = [ "fixit==2.2.1" ]
+format-dedent = [ "format-dedent==0.2.0" ]
 
 [tool.setuptools]
 packages = [
@@ -67,6 +73,9 @@ dynamic.readme = { file = "README.rst", content-type = "text/x-rst" }
 dynamic.version = { attr = "pip_check_reqs.__version__" }
 
 [tool.uv]
+# Remove this source override when the fix ships on PyPI.
+# https://github.com/15r10nk/format-dedent/issues/6
+sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.git", rev = "3cb0f30cf028725f32b8dcd11151e69f997f108e" }
 # The development extra uses Docutils 0.23 for Vale. doc8 requires <=0.21.2.
 conflicts = [ [ { extra = "dev" }, { group = "docs-lint" } ] ]
 
@@ -182,6 +191,15 @@ SPELLING.spelling-private-dict-file = "spelling_private_dict.txt"
 # --spelling-private-dict-file option instead of raising a message.
 SPELLING.spelling-store-unknown-words = "no"
 
+[tool.pydoclint]
+arg-type-hints-in-docstring = false
+check-return-types = false
+check-style-mismatch = true
+check-yield-types = false
+include-stub-files = true
+should-declare-assert-error-if-assert-statement-exists = true
+style = "google"
+
 [tool.check-manifest]
 ignore = [
   ".vale.ini",
@@ -219,3 +237,36 @@ report.exclude_also = [
 [tool.no_defaults]
 private_only = true
 per_file_enforcement."tests/**" = "all"
+
+[tool.importlinter]
+root_package = "pip_check_reqs"
+
+[[tool.importlinter.contracts]]
+id = "dependency-check-layers"
+name = "The two commands share requirement analysis and common discovery"
+type = "layers"
+layers = [
+  "find_extra_reqs | find_missing_reqs",
+  "requirements",
+  "common",
+]
+containers = [
+  "pip_check_reqs",
+]
+
+[tool.strict_kwargs]
+select = [ "ALL" ]
+ignore_names = [ "builtins.str" ]
+# ast.NodeVisitor subclasses must keep accepting the node keyword.
+ignore_definitions = [
+  "pip_check_reqs.common._ImportVisitor.visit_Import",
+  "pip_check_reqs.common._ImportVisitor.visit_ImportFrom",
+  "pip_check_reqs.common._ImportVisitor.visit_Try",
+]
+
+[tool.fixit]
+disable = [ "fixit.rules" ]
+enable = [
+  "fixit.rules:NoNamedTuple",
+  "fixit.rules.extra:ExplicitFrozenDataclass",
+]

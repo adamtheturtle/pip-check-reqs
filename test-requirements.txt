@@ -1,10 +1,10 @@
 actionlint-py==1.7.12.25
 check-manifest==0.51
-docutils==0.23
+docutils==0.23.1
 mypy==2.4.1
 mypy-pytest-parametrize==2026.10.5; python_version>='3.11'
 no-defaults==2026.9.1
-prek==0.5.12
+prek==0.6.0
 pylint[spelling]==4.1.5
 pyproject-fmt==2.30.2
 pyright==1.1.414
