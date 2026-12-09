@@ -350,7 +350,7 @@ hooks = [
     entry = "uv run --group=dev no-tuple-returns",
     language = "python",
     additional_dependencies = ["uv==0.12.10"],
-    files = { glob = "pip_check_reqs/**" },
+    files = { glob = ["pip_check_reqs/**", "tests/**"] },
     types_or = ["python", "pyi"],
     stages = ["pre-commit"],
     require_serial = true,
@@ -390,12 +390,12 @@ hooks = [
   {
     id = "pydoclint",
     name = "Check Python docstrings",
-    entry = "uv run --group=dev pydoclint pip_check_reqs",
+    entry = "uv run --group=dev pydoclint pip_check_reqs tests",
     language = "python",
     pass_filenames = false,
     additional_dependencies = ["uv==0.12.10"],
     stages = ["pre-commit"],
-    files = { glob = ["pip_check_reqs/**", "prek.toml", ".pre-commit-config.yaml", "pyproject.toml"] },
+    files = { glob = ["pip_check_reqs/**", "prek.toml", ".pre-commit-config.yaml", "pyproject.toml", "tests/**"] },
     groups = ["lint-pre-commit"],
   },
 ]
@@ -406,12 +406,12 @@ hooks = [
   {
     id = "fixit",
     name = "Check Python code with Fixit",
-    entry = "uv run --isolated --only-group fixit fixit lint pip_check_reqs",
+    entry = "uv run --isolated --only-group fixit fixit lint pip_check_reqs tests",
     language = "python",
     pass_filenames = false,
     additional_dependencies = ["uv==0.12.10"],
     stages = ["pre-commit"],
-    files = { glob = ["pip_check_reqs/**", "pyproject.toml", "prek.toml"] },
+    files = { glob = ["pip_check_reqs/**", "pyproject.toml", "prek.toml", "tests/**"] },
     groups = ["lint-pre-commit"],
   },
 ]
