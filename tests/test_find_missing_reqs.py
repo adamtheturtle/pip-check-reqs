@@ -946,7 +946,7 @@ def test_import_installed_within_working_directory_is_missing(
         (name, uses) = next(iter(result.used.items()))
         assert name == sys.argv[3]
         assert [use.modname for use in uses] == [sys.argv[4]]
-    """
+    """,
     )
     _ = run_python(
         code=code,
