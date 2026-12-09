@@ -930,22 +930,24 @@ def test_import_installed_within_working_directory_is_missing(
     source_file = source_dir / "source.py"
     source_file.write_text(data=f"import {nested_install.module_name}\n")
 
-    code = """
-import sys
-from pathlib import Path
-from pip_check_reqs import common, find_missing_reqs
+    code = textwrap.dedent(
+        text="""
+        import sys
+        from pathlib import Path
+        from pip_check_reqs import common, find_missing_reqs
 
-result = find_missing_reqs.find_missing_reqs(
-    requirements_filename=Path(sys.argv[1]),
-    paths=[Path(sys.argv[2])],
-    ignore_files_function=common.file_ignorer(ignore_cfg=[]),
-    ignore_modules_function=common.ignorer(ignore_cfg=[]),
-    use_gitignore=False,
-)
-(name, uses) = next(iter(result.used.items()))
-assert name == sys.argv[3]
-assert [use.modname for use in uses] == [sys.argv[4]]
-"""
+        result = find_missing_reqs.find_missing_reqs(
+            requirements_filename=Path(sys.argv[1]),
+            paths=[Path(sys.argv[2])],
+            ignore_files_function=common.file_ignorer(ignore_cfg=[]),
+            ignore_modules_function=common.ignorer(ignore_cfg=[]),
+            use_gitignore=False,
+        )
+        (name, uses) = next(iter(result.used.items()))
+        assert name == sys.argv[3]
+        assert [use.modname for use in uses] == [sys.argv[4]]
+    """
+    )
     _ = run_python(
         code=code,
         args=[
