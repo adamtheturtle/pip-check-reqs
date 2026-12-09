@@ -14,6 +14,8 @@ import pytest
 
 from pip_check_reqs import common, find_missing_reqs
 
+from .conftest import working_directory
+
 if TYPE_CHECKING:
     from .conftest import DependencyChain, EditableInstall, NestedInstall
 
@@ -607,7 +609,6 @@ def test_main_version(*, capsys: pytest.CaptureFixture[str]) -> None:
 def test_main_warns_when_run_from_another_environment(
     *,
     capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
@@ -620,9 +621,8 @@ def test_main_warns_when_run_from_another_environment(
     # We resolve the path as the warning shows resolved paths, and a
     # temporary directory is reached through a symbolic link on some hosts.
     active_prefix = (tmp_path / "active").resolve()
-    monkeypatch.setenv(name="VIRTUAL_ENV", value=str(active_prefix))
-
     find_missing_reqs.main(
+        environment={"VIRTUAL_ENV": str(active_prefix)},
         arguments=[
             "--requirements-file",
             str(requirements_file),
@@ -644,7 +644,6 @@ def test_main_warns_when_run_from_another_environment(
 def test_main_does_not_warn_when_run_from_the_active_environment(
     *,
     capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
@@ -654,9 +653,8 @@ def test_main_does_not_warn_when_run_from_the_active_environment(
     source_dir.mkdir()
     (source_dir / "source.py").write_text(data="import pprint")
 
-    monkeypatch.setenv(name="VIRTUAL_ENV", value=sys.prefix)
-
     find_missing_reqs.main(
+        environment={"VIRTUAL_ENV": sys.prefix},
         arguments=[
             "--requirements-file",
             str(requirements_file),
@@ -933,14 +931,15 @@ def test_import_installed_within_working_directory_is_missing(
     source_file = source_dir / "source.py"
     source_file.write_text(data=f"import {nested_install.module_name}\n")
 
-    result = find_missing_reqs.find_missing_reqs(
-        requirements_filename=fake_requirements_file,
-        paths=[source_dir],
-        ignore_files_function=common.file_ignorer(ignore_cfg=[]),
-        ignore_modules_function=common.ignorer(ignore_cfg=[]),
-        use_gitignore=False,
-    )
+    with working_directory(path=tmp_path):
+        result = find_missing_reqs.find_missing_reqs(
+            requirements_filename=fake_requirements_file,
+            paths=[source_dir],
+            ignore_files_function=common.file_ignorer(ignore_cfg=[]),
+            ignore_modules_function=common.ignorer(ignore_cfg=[]),
+            use_gitignore=False,
+        )
 
-    (name, uses) = next(iter(result.used.items()))
-    assert name == nested_install.distribution_name
-    assert [use.modname for use in uses] == [nested_install.module_name]
+        (name, uses) = next(iter(result.used.items()))
+        assert name == nested_install.distribution_name
+        assert [use.modname for use in uses] == [nested_install.module_name]

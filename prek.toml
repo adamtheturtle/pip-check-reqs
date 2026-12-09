@@ -119,6 +119,17 @@ hooks = [
 repo = "local"
 hooks = [
   {
+    id = "patch-linter",
+    name = "Check tests for patching",
+    entry = "uv run --python 3.14 --group=dev patch-linter",
+    language = "python",
+    additional_dependencies = ["uv==0.12.10"],
+    types = ["python"],
+    files = { glob = ["tests/**/*.py", "conftest.py"] },
+    stages = ["pre-commit"],
+    groups = ["lint-pre-commit"],
+  },
+  {
     id = "no-defaults",
     name = "no-defaults",
     entry = "uv run --extra=dev no-defaults",

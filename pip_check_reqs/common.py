@@ -31,6 +31,7 @@ if TYPE_CHECKING:
         Generator,
         Iterable,
         Iterator,
+        Mapping,
         Sequence,
     )
     from typing import NoReturn, TextIO
@@ -1029,11 +1030,15 @@ def wrong_environment_warning(
     return message
 
 
-def report_wrong_environment(*, stream: TextIO) -> None:
+def report_wrong_environment(
+    *,
+    stream: TextIO,
+    environment: Mapping[str, str] = os.environ,
+) -> None:
     """Write a warning to ``stream`` if we run from the wrong environment."""
     warning = wrong_environment_warning(
         running_prefix=Path(sys.prefix),
-        active_virtualenv=os.environ.get(key="VIRTUAL_ENV"),
+        active_virtualenv=environment.get("VIRTUAL_ENV"),
         color=stream.isatty(),
     )
     if warning is not None:

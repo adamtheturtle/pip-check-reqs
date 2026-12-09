@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -11,7 +12,7 @@ from typing import TYPE_CHECKING
 from pip_check_reqs import common, requirements
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Mapping
 
 log = logging.getLogger(name=__name__)
 
@@ -69,7 +70,11 @@ def find_extra_reqs(
     return extras
 
 
-def main(*, arguments: list[str] | None = None) -> None:
+def main(
+    *,
+    arguments: list[str] | None = None,
+    environment: Mapping[str, str] = os.environ,
+) -> None:
     """pip-extra-reqs entry point."""
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", type=Path, nargs="*")
@@ -174,7 +179,7 @@ def main(*, arguments: list[str] | None = None) -> None:
     requirements.log.setLevel(level=level)
 
     log.info(common.version_info())
-    common.report_wrong_environment(stream=sys.stderr)
+    common.report_wrong_environment(stream=sys.stderr, environment=environment)
 
     try:
         requirements.validate_requirements_file(

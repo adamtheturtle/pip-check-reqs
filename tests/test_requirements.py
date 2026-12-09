@@ -9,9 +9,8 @@ import pytest
 from packaging.requirements import Requirement
 
 from pip_check_reqs import common, requirements
-from tests._monkeypatch import syspath_prepend
 
-from .conftest import write_dist_info
+from .conftest import working_directory, write_dist_info
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -273,7 +272,6 @@ def test_requirements_file_specs_installed_directory_requirement(
 def test_requirements_file_specs_relative_directory_requirement(
     *,
     editable_install: EditableInstall,
-    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     """A directory requirement is matched to an install by its resolved path.
@@ -282,15 +280,17 @@ def test_requirements_file_specs_relative_directory_requirement(
     working directory, as ``-e .`` does, while the install records an
     absolute ``file`` URL.
     """
-    monkeypatch.chdir(path=editable_install.source_directory)
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(data="-e .\n")
 
-    specs = requirements.requirements_file_specs(path=fake_requirements_file)
+    with working_directory(path=editable_install.source_directory):
+        specs = requirements.requirements_file_specs(
+            path=fake_requirements_file,
+        )
 
-    assert [spec.name for spec in specs] == [
-        editable_install.distribution_name,
-    ]
+        assert [spec.name for spec in specs] == [
+            editable_install.distribution_name,
+        ]
 
 
 @pytest.mark.parametrize(
@@ -326,7 +326,7 @@ def test_requirements_file_specs_relative_directory_requirement(
 def test_requirements_file_specs_installed_url_requirement(
     *,
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    add_site_directory: Callable[[Path], None],
     line: str,
     direct_url: dict[str, object],
 ) -> None:
@@ -344,7 +344,7 @@ def test_requirements_file_specs_installed_url_requirement(
         direct_url=direct_url,
         requires=(),
     )
-    syspath_prepend(monkeypatch=monkeypatch, path=str(site_packages))
+    add_site_directory(site_packages)
     requirements.direct_url_distribution_names.cache_clear()
 
     fake_requirements_file = tmp_path / "requirements.txt"
