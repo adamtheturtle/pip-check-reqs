@@ -4,7 +4,6 @@ set -euo pipefail
 
 git checkout master
 git pull
-uv pip install --upgrade twine build
 rm -rf build dist
 
 if [[ -n "$(git status --porcelain)" ]]; then
@@ -22,7 +21,17 @@ if git rev-parse --verify --quiet "refs/tags/${version}" > /dev/null; then
     exit 1
 fi
 
-uv run python -m build
-uv run twine upload --username=__token__ -r pypi dist/*
+uv build --no-sources
+
+pypi_token="${UV_PUBLISH_TOKEN:-}"
+if [[ -z "$pypi_token" ]]; then
+    read -r -s -p "PyPI API token: " pypi_token
+    printf '\n' >&2
+fi
+if [[ -z "$pypi_token" ]]; then
+    echo "A PyPI API token is required." >&2
+    exit 1
+fi
+UV_PUBLISH_TOKEN="$pypi_token" uv publish --trusted-publishing never dist/*
 git tag --annotate "${version}" --message "Release ${version}"
 git push origin "${version}"
