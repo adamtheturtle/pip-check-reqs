@@ -23,9 +23,8 @@ from packaging.utils import canonicalize_name
 
 import __main__
 from pip_check_reqs import __version__, common
-from tests._process import run_python
 
-from .conftest import write_dist_info
+from .conftest import working_directory, write_dist_info
 
 # The file system is case-insensitive when this file is found under another
 # spelling of its name, as it is on macOS and Windows by default.
@@ -1046,17 +1045,10 @@ def test_file_ignorer_symlink(
     outside = tmp_path / "outside"
     outside.mkdir()
     (project / "link").symlink_to(target=outside)
-    _ = run_python(
-        code=(
-            "from pathlib import Path; "
-            "from pip_check_reqs.common import file_ignorer; "
-            "assert file_ignorer(ignore_cfg=['link/*'])"
-            "(Path.cwd() / 'link' / 'spam.py')"
-        ),
-        args=[],
-        cwd=project,
-        environment={},
-    )
+    with working_directory(path=project):
+        ignorer = common.file_ignorer(ignore_cfg=["link/*"])
+
+        assert ignorer(Path.cwd() / "link" / "spam.py")
 
 
 @pytest.mark.skipif(

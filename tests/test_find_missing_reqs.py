@@ -13,7 +13,8 @@ import pip  # This happens to be installed in the test environment.
 import pytest
 
 from pip_check_reqs import common, find_missing_reqs
-from tests._process import run_python
+
+from .conftest import working_directory
 
 if TYPE_CHECKING:
     from .conftest import DependencyChain, EditableInstall, NestedInstall
@@ -607,6 +608,7 @@ def test_main_version(*, capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_main_warns_when_run_from_another_environment(
     *,
+    capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
@@ -619,14 +621,13 @@ def test_main_warns_when_run_from_another_environment(
     # We resolve the path as the warning shows resolved paths, and a
     # temporary directory is reached through a symbolic link on some hosts.
     active_prefix = (tmp_path / "active").resolve()
-    result = run_python(
-        code=(
-            "import sys; from pip_check_reqs.find_missing_reqs import main; "
-            "main(arguments=sys.argv[1:])"
-        ),
-        args=["--requirements-file", str(requirements_file), str(source_dir)],
-        cwd=tmp_path,
+    find_missing_reqs.main(
         environment={"VIRTUAL_ENV": str(active_prefix)},
+        arguments=[
+            "--requirements-file",
+            str(requirements_file),
+            str(source_dir),
+        ],
     )
 
     running_prefix = Path(sys.prefix).resolve()
@@ -637,11 +638,12 @@ def test_main_warns_when_run_from_another_environment(
         "Install pip-check-reqs in the active virtual environment, and "
         'run "hash -r" ("rehash" in zsh), to check that environment.\n'
     )
-    assert result.stderr == expected_stderr
+    assert capsys.readouterr().err == expected_stderr
 
 
 def test_main_does_not_warn_when_run_from_the_active_environment(
     *,
+    capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
     requirements_file = tmp_path / "requirements.txt"
@@ -651,17 +653,16 @@ def test_main_does_not_warn_when_run_from_the_active_environment(
     source_dir.mkdir()
     (source_dir / "source.py").write_text(data="import pprint")
 
-    result = run_python(
-        code=(
-            "import sys; from pip_check_reqs.find_missing_reqs import main; "
-            "main(arguments=sys.argv[1:])"
-        ),
-        args=["--requirements-file", str(requirements_file), str(source_dir)],
-        cwd=tmp_path,
+    find_missing_reqs.main(
         environment={"VIRTUAL_ENV": sys.prefix},
+        arguments=[
+            "--requirements-file",
+            str(requirements_file),
+            str(source_dir),
+        ],
     )
 
-    assert result.stderr == ""
+    assert capsys.readouterr().err == ""
 
 
 def test_editable_requirement_is_missing(
@@ -930,32 +931,15 @@ def test_import_installed_within_working_directory_is_missing(
     source_file = source_dir / "source.py"
     source_file.write_text(data=f"import {nested_install.module_name}\n")
 
-    code = textwrap.dedent(
-        text="""
-        import sys
-        from pathlib import Path
-        from pip_check_reqs import common, find_missing_reqs
-
+    with working_directory(path=tmp_path):
         result = find_missing_reqs.find_missing_reqs(
-            requirements_filename=Path(sys.argv[1]),
-            paths=[Path(sys.argv[2])],
+            requirements_filename=fake_requirements_file,
+            paths=[source_dir],
             ignore_files_function=common.file_ignorer(ignore_cfg=[]),
             ignore_modules_function=common.ignorer(ignore_cfg=[]),
             use_gitignore=False,
         )
+
         (name, uses) = next(iter(result.used.items()))
-        assert name == sys.argv[3]
-        assert [use.modname for use in uses] == [sys.argv[4]]
-    """,
-    )
-    _ = run_python(
-        code=code,
-        args=[
-            str(fake_requirements_file),
-            str(source_dir),
-            nested_install.distribution_name,
-            nested_install.module_name,
-        ],
-        cwd=tmp_path,
-        environment={"PYTHONPATH": str(nested_install.site_packages)},
-    )
+        assert name == nested_install.distribution_name
+        assert [use.modname for use in uses] == [nested_install.module_name]

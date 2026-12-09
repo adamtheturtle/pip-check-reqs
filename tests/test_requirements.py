@@ -9,9 +9,8 @@ import pytest
 from packaging.requirements import Requirement
 
 from pip_check_reqs import common, requirements
-from tests._process import run_python
 
-from .conftest import write_dist_info
+from .conftest import working_directory, write_dist_info
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -284,17 +283,14 @@ def test_requirements_file_specs_relative_directory_requirement(
     fake_requirements_file = tmp_path / "requirements.txt"
     fake_requirements_file.write_text(data="-e .\n")
 
-    _ = run_python(
-        code=(
-            "import sys; from pathlib import Path; "
-            "from pip_check_reqs.requirements import requirements_file_specs; "
-            "specs = requirements_file_specs(path=Path(sys.argv[1])); "
-            "assert [spec.name for spec in specs] == [sys.argv[2]]"
-        ),
-        args=[str(fake_requirements_file), editable_install.distribution_name],
-        cwd=editable_install.source_directory,
-        environment={"PYTHONPATH": str(editable_install.site_packages)},
-    )
+    with working_directory(path=editable_install.source_directory):
+        specs = requirements.requirements_file_specs(
+            path=fake_requirements_file,
+        )
+
+        assert [spec.name for spec in specs] == [
+            editable_install.distribution_name,
+        ]
 
 
 @pytest.mark.parametrize(

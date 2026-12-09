@@ -7,7 +7,9 @@ import os
 import site
 import sys
 import textwrap
+from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -16,7 +18,6 @@ from pip_check_reqs import common, requirements
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
-    from pathlib import Path
 
 # On Python 3.10, pip reads the environment through ``pkg_resources``, whose
 # working set is a snapshot taken when it was first imported. A distribution
@@ -25,6 +26,17 @@ if TYPE_CHECKING:
 # ``sys.path`` as it is when it is asked. Python 3.14 uses that backend
 # already, and pip removes the other one in version 26.3.
 os.environ["_PIP_USE_IMPORTLIB_METADATA"] = "1"
+
+
+@contextmanager
+def working_directory(*, path: Path) -> Iterator[None]:
+    """Run a path-dependent test from its temporary project directory."""
+    previous = Path.cwd()
+    os.chdir(path=path)
+    try:
+        yield
+    finally:
+        os.chdir(path=previous)
 
 
 @pytest.fixture(name="add_site_directory")
@@ -49,7 +61,6 @@ class EditableInstall:
     distribution_name: str
     module_name: str
     source_directory: Path
-    site_packages: Path
     """The directory of the project, which the modules are imported from."""
 
 
@@ -153,7 +164,6 @@ def editable_install(
         distribution_name=distribution_name,
         module_name=module_name,
         source_directory=source_directory,
-        site_packages=site_packages,
     )
 
     # The distribution goes away with the temporary directory, so the caches
@@ -169,14 +179,14 @@ class NestedInstall:
 
     distribution_name: str
     module_name: str
-    site_packages: Path
 
 
 @pytest.fixture
 def nested_install(
     *,
     tmp_path: Path,
-) -> NestedInstall:
+    add_site_directory: Callable[[Path], None],
+) -> Iterator[NestedInstall]:
     """Install a distribution in an environment inside the working directory.
 
     A virtual environment is often created inside the project directory, as
@@ -202,11 +212,15 @@ def nested_install(
     with record.open("a", encoding="utf-8") as record_file:
         record_file.write(f"{module_file.name},,\n")
 
-    return NestedInstall(
+    add_site_directory(site_packages)
+    common.get_packages_info.cache_clear()
+
+    yield NestedInstall(
         distribution_name=distribution_name,
         module_name=module_name,
-        site_packages=site_packages,
     )
+
+    common.get_packages_info.cache_clear()
 
 
 @dataclass(frozen=True, kw_only=True)
