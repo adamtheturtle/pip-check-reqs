@@ -138,7 +138,7 @@ repo = "local"
 hooks = [
   {
     id = "patch-linter",
-    priority = 510,
+    priority = 505,
     name = "Check tests for patching",
     entry = "uv run --python 3.14 --group=dev patch-linter",
     language = "python",
