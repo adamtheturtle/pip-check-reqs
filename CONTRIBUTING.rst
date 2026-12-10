@@ -64,7 +64,8 @@ Release process
 * Update the CHANGELOG on the master branch.
 * Update ``__version__`` in ``pip_check_reqs/__init__.py`` on the master branch.
 
-Run the release script, entering a PyPI API token when prompted:
+Run the release script.
+It uses ``uv publish`` with the PyPI API token in ``UV_PUBLISH_TOKEN`` or prompts for one if the variable is empty.
 
 .. code:: sh
 
