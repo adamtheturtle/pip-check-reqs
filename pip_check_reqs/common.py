@@ -512,7 +512,7 @@ def pyfiles(
     *,
     root: Path,
     use_gitignore: bool,
-) -> Generator[Path, None, None]:
+) -> Generator[Path]:
     """Yield each Python source file within ``root``.
 
     A virtual environment within ``root`` is skipped. Its files belong to
@@ -555,7 +555,7 @@ def _pyfiles_in_directory(
     directory: Path,
     parent_gitignores: Sequence[_GitIgnore],
     use_gitignore: bool,
-) -> Generator[Path, None, None]:
+) -> Generator[Path]:
     """Yield each Python source file within a directory, recursively.
 
     The files directly within the directory come before those within the

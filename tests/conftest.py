@@ -29,7 +29,7 @@ os.environ["_PIP_USE_IMPORTLIB_METADATA"] = "1"
 
 
 @contextmanager
-def working_directory(*, path: Path) -> Generator[None, None, None]:
+def working_directory(*, path: Path) -> Generator[None]:
     """Run a path-dependent test from its temporary project directory."""
     previous = Path.cwd()
     os.chdir(path=path)
