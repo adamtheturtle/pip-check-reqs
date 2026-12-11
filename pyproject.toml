@@ -20,7 +20,7 @@ authors = [
   { name = "Adam Dangoor", email = "adamdangoor@gmail.com" },
   { name = "Richard Jones", email = "r1chardj0n3s@gmail.com" },
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.13"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
@@ -28,9 +28,6 @@ classifiers = [
   "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
@@ -50,14 +47,14 @@ scripts.pip-missing-reqs = "pip_check_reqs.find_missing_reqs:main"
 [dependency-groups]
 dev = [
   "import-linter==2.15",
-  "no-tuple-returns==2026.12.7; python_version>='3.11'",
-  "patch-linter==1.0.0; python_version>='3.11'",
+  "no-tuple-returns==2026.12.7",
+  "patch-linter==1.0.0",
   "pydoclint==0.12.0",
   "snapper-fmt==0.11.10",
 ]
 docs-lint = [
   "doc8==2.0.0",
-  "doc8-inline-markup==2026.11.18.3; python_version>='3.12'",
+  "doc8-inline-markup==2026.11.18.3",
 ]
 # The prek hook installs only this group to run Fixit without the dev dependencies.
 fixit = [ "fixit==2.2.1" ]
@@ -80,7 +77,7 @@ sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.
 conflicts = [ [ { extra = "dev" }, { group = "docs-lint" } ] ]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py313"
 line-length = 79
 lint.select = [
   "ALL",
