@@ -46,7 +46,7 @@ scripts.pip-missing-reqs = "pip_check_reqs.find_missing_reqs:main"
 
 [dependency-groups]
 dev = [
-  "import-linter==2.15",
+  "import-linter==2.17",
   "no-tuple-returns==2026.12.7",
   "patch-linter==1.0.0",
   "pydoclint==0.12.0",
