@@ -73,8 +73,12 @@ dynamic.version = { attr = "pip_check_reqs.__version__" }
 # Remove this source override when the fix ships on PyPI.
 # https://github.com/15r10nk/format-dedent/issues/6
 sources.format-dedent = { git = "https://github.com/adamtheturtle/format-dedent.git", rev = "3cb0f30cf028725f32b8dcd11151e69f997f108e" }
-# The development extra uses Docutils 0.23 for Vale. doc8 requires <=0.21.2.
-conflicts = [ [ { extra = "dev" }, { group = "docs-lint" } ] ]
+conflicts = [
+  # The development extra uses Docutils 0.23 for Vale. doc8 requires <=0.21.2.
+  [ { extra = "dev" }, { group = "docs-lint" } ],
+  # import-linter requires Click >=8.2 and Fixit requires Click <8.2.
+  [ { group = "dev" }, { group = "fixit" } ],
+]
 
 [tool.ruff]
 target-version = "py313"
