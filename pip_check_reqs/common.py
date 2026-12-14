@@ -21,6 +21,7 @@ from packaging.utils import NormalizedName, canonicalize_name
 from pathspec import GitIgnoreSpec
 from pip._internal.commands.show import search_packages_info
 from pip._internal.utils.urls import url_to_path
+from unopt import unwrap
 
 from . import __version__
 
@@ -322,10 +323,9 @@ class _ImportVisitor(ast.NodeVisitor):
         if module_spec is not None:
             return
 
-        assert isinstance(self._location, str)
         locations = self._uninstalled.setdefault(top_level_name, [])
         locations.append(
-            ImportLocation(filename=self._location, lineno=lineno),
+            ImportLocation(filename=unwrap(obj=self._location), lineno=lineno),
         )
 
     def _add_module(self, *, modname: str, lineno: int) -> None:
@@ -375,9 +375,11 @@ class _ImportVisitor(ast.NodeVisitor):
                     modname=modname,
                     filename=modpath_path,
                 )
-            assert isinstance(self._location, str)
             self._modules[modname].locations.append(
-                ImportLocation(filename=self._location, lineno=lineno),
+                ImportLocation(
+                    filename=unwrap(obj=self._location),
+                    lineno=lineno,
+                ),
             )
             return
 

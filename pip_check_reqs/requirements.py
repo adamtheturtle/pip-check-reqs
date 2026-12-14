@@ -18,6 +18,7 @@ from pip._internal.req.req_file import parse_requirements
 from pip._internal.utils.compat import tomllib
 from pip._internal.utils.urls import url_to_path
 from pip._internal.vcs.versioncontrol import vcs
+from unopt import unwrap
 
 from .common import cached_resolve_path, direct_urls
 
@@ -92,8 +93,7 @@ def _link_key(*, link: Link) -> str:
     both are left out of the key.
     """
     if link.is_vcs:
-        backend = vcs.get_backend_for_scheme(scheme=link.scheme)
-        assert backend is not None
+        backend = unwrap(obj=vcs.get_backend_for_scheme(scheme=link.scheme))
         url, _revision, _auth = backend.get_url_rev_and_auth(
             url=link.url_without_fragment,
         )
@@ -148,8 +148,7 @@ def _requirement_name(
         return install_requirement.name
 
     # A requirement with no name is a URL or a path, so it has a link.
-    link = install_requirement.link
-    assert link is not None
+    link = unwrap(obj=install_requirement.link)
     return direct_url_distribution_names().get(_link_key(link=link))
 
 
