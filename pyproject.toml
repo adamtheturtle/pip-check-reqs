@@ -223,6 +223,13 @@ typeCheckingMode = "strict"
 enableTypeIgnoreComments = false
 reportUnnecessaryTypeIgnoreComment = true
 
+[tool.pytest]
+fail_on_skip = [
+  "tests/test_find_extra_reqs.py",
+  "tests/test_find_missing_reqs.py",
+  "tests/test_requirements.py",
+]
+
 [tool.coverage]
 run.source = [ "pip_check_reqs/", "tests" ]
 run.branch = true
