@@ -424,27 +424,17 @@ def test_find_imported_modules_built_in(
     assert set(result.keys()) == set()
 
 
-@pytest.mark.skipif(
-    condition=platform.system() == "Windows",
-    reason=(
-        "Test not supported on Windows, where __main__.__spec__ is not None"
-    ),
-)
 def test_find_imported_modules_main(
     *,
     tmp_path: Path,
-) -> None:  # pragma: no cover
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     spam = tmp_path / "spam.py"
     statement = "import __main__"
     spam.write_text(data=statement)
 
-    message = (
-        "This test is only valid if __main__.__spec__ is None. "
-        "That is not the case when running pytest as 'python -m pytest' "
-        "which modifies sys.modules. "
-        "See https://docs.pytest.org/en/7.1.x/how-to/usage.html#calling-pytest-from-python-code"
-    )
-    assert __main__.__spec__ is None, message
+    # The pytest launcher and python -m pytest set different main specs.
+    monkeypatch.setattr(__main__, "__spec__", None)
 
     result = common.find_imported_modules(
         paths=[tmp_path],
@@ -457,15 +447,7 @@ def test_find_imported_modules_main(
 
 
 def test_find_imported_modules_no_spec(*, tmp_path: Path) -> None:
-    """Modules without a __spec__ are not included in the result.
-
-    This is often __main__.
-    However, it is also possible to create a module without a __spec__.
-    We prefer to test with a realistic case, but on Windows under `pytest`,
-    `__main__.__spec__` is not None as `__main__` is replaced by pytest.
-
-    Therefore we need this test to create a module without a __spec__.
-    """
+    """Ignore arbitrary modules without a spec, including user-created ones."""
     spam = tmp_path / "spam.py"
     name = "a" + uuid.uuid4().hex
     statement = f"import {name}"
