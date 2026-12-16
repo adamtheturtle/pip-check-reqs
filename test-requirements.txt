@@ -3,7 +3,7 @@ check-manifest==0.51
 docutils==0.23.1
 mypy==2.4.1
 mypy-pytest-parametrize==2026.12.12
-no-defaults==2026.9.1
+no-defaults==2026.12.12
 prek==0.6.1
 pylint[spelling]==4.2.0
 pyproject-fmt==2.31.4
