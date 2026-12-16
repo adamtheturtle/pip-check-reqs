@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 from packaging.utils import canonicalize_name
 
-import __main__
 from pip_check_reqs import __version__, common
 
 from .conftest import working_directory, write_dist_info
@@ -424,30 +423,12 @@ def test_find_imported_modules_built_in(
     assert set(result.keys()) == set()
 
 
-def test_find_imported_modules_main(
-    *,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    spam = tmp_path / "spam.py"
-    statement = "import __main__"
-    spam.write_text(data=statement)
-
-    # The pytest launcher and python -m pytest set different main specs.
-    monkeypatch.setattr(__main__, "__spec__", None)
-
-    result = common.find_imported_modules(
-        paths=[tmp_path],
-        ignore_files_function=common.file_ignorer(ignore_cfg=[]),
-        ignore_modules_function=common.ignorer(ignore_cfg=[]),
-        use_gitignore=False,
-    ).found
-
-    assert set(result.keys()) == set()
-
-
 def test_find_imported_modules_no_spec(*, tmp_path: Path) -> None:
-    """Ignore arbitrary modules without a spec, including user-created ones."""
+    """Ignore modules without a spec, such as __main__ in a script.
+
+    Use a separate module because the spec of __main__ depends on how
+    pytest was launched.
+    """
     spam = tmp_path / "spam.py"
     name = "a" + uuid.uuid4().hex
     statement = f"import {name}"
