@@ -17,12 +17,6 @@ from pip_check_reqs import common
 
 from .conftest import write_dist_info
 
-# The file system is case-insensitive when this file is found under another
-# spelling of its name, as it is on macOS and Windows by default.
-_CASE_INSENSITIVE_FILESYSTEM = (
-    Path(__file__).with_name(name=Path(__file__).name.upper()).exists()
-)
-
 
 def test_pyfiles_unreadable_directory(*, tmp_path: Path) -> None:
     """A directory which cannot be read raises an error.
@@ -68,10 +62,6 @@ def test_ignorer_other_drive() -> None:  # pragma: no cover
     assert not ignorer(Path(rf"{other_drive}\eggs\spam.py"))
 
 
-@pytest.mark.skipif(
-    condition=not _CASE_INSENSITIVE_FILESYSTEM,
-    reason="Only a case-insensitive file system has two spellings of a path",
-)
 def test_used_packages_other_case_path(  # pragma: no cover
     *,
     tmp_path: Path,
@@ -89,6 +79,10 @@ def test_used_packages_other_case_path(  # pragma: no cover
     distribution_name = "case-package-12345"
     module_name = "case_package_12345"
     site_packages = tmp_path / "site-packages"
+    site_packages.mkdir()
+    other_spelling = tmp_path / "SITE-PACKAGES"
+    if not other_spelling.exists():
+        pytest.skip(reason="The temporary file system is case-sensitive")
     write_dist_info(
         site_packages=site_packages,
         distribution_name=distribution_name,
@@ -100,8 +94,6 @@ def test_used_packages_other_case_path(  # pragma: no cover
     record = site_packages / f"{module_name}-1.0.dist-info" / "RECORD"
     with record.open("a", encoding="utf-8") as record_file:
         record_file.write(f"{module_file.name},,\n")
-
-    other_spelling = site_packages.with_name(name=site_packages.name.upper())
 
     source_file = tmp_path / "source.py"
     source_file.write_text(data=f"import {module_name}\n", encoding="utf-8")
