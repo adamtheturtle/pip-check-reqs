@@ -135,12 +135,14 @@ hooks = [
 
 [[repos]]
 repo = "local"
+# Use --extra=dev for tools listed in test-requirements.txt. Setuptools
+# exposes that file as an extra, separate from the dev dependency group.
 hooks = [
   {
     id = "patch-linter",
     priority = 505,
     name = "Check tests for patching",
-    entry = "uv run --python 3.14 --group=dev patch-linter",
+    entry = "uv run --group=dev patch-linter",
     language = "python",
     additional_dependencies = ["uv==0.14.0"],
     types = ["python"],
@@ -197,6 +199,7 @@ hooks = [
     id = "format-dedent",
     priority = 159,
     name = "Format multiline strings with dedent",
+    # Install only the formatter so this hook can run without building the project.
     entry = "uv run --isolated --python 3.14 --only-group format-dedent format-dedent --add-dedent --write --keyword-argument --line-length 79",
     language = "python",
     additional_dependencies = ["uv==0.14.0"],
@@ -297,6 +300,7 @@ hooks = [
     id = "doc8",
     priority = 500,
     name = "doc8",
+    # The docs-lint group supplies both doc8 and its inline markup plugin.
     entry = "uv run --only-group docs-lint -m doc8 --ignore D001",
     language = "python",
     types_or = ["rst"],
@@ -408,9 +412,9 @@ hooks = [
     id = "strict-kwargs",
     priority = 510,
     name = "strict-kwargs",
-    entry = "strict-kwargs check",
+    entry = "uv run --group=dev strict-kwargs check",
     language = "python",
-    additional_dependencies = ["strict-kwargs==2026.12.7.post4"],
+    additional_dependencies = ["uv==0.14.0"],
     files = { glob = ["pip_check_reqs/**", "tests/**"] },
     types = ["python"],
     stages = ["pre-commit"],
@@ -427,7 +431,8 @@ hooks = [
     priority = 510,
     name = "Import Linter",
     entry = "uv run --group=dev lint-imports --no-cache",
-    language = "system",
+    language = "python",
+    additional_dependencies = ["uv==0.14.0"],
     pass_filenames = false,
     always_run = true,
     stages = ["pre-push"],
@@ -459,6 +464,7 @@ hooks = [
     id = "fixit",
     priority = 510,
     name = "Check Python code with Fixit",
+    # The fixit group supplies the linter without installing pip-check-reqs.
     entry = "uv run --isolated --only-group fixit fixit lint pip_check_reqs tests",
     language = "python",
     pass_filenames = false,
