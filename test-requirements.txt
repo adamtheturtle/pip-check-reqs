@@ -1,6 +1,6 @@
 actionlint-py==1.7.12.25
 check-manifest==0.51
-docutils==0.23.1
+docutils==0.23.2
 mypy==2.5.0
 mypy-pytest-parametrize==2026.12.16
 no-defaults==2026.12.12
