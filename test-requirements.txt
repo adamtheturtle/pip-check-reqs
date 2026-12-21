@@ -17,7 +17,7 @@ ruff==0.17.7
 # We add shellcheck-py not only for shell scripts, but also because having it
 # installed means that ``actionlint-py`` will use it to lint shell commands in
 # GitHub workflow files.
-shellcheck-py==0.11.0.1
+shellcheck-py==0.12.0.1
 shfmt-py==4.3.0
 vale==3.31.0.0
 unopt==0.3.0
