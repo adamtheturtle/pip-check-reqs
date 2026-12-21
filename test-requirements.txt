@@ -13,7 +13,7 @@ pytest==9.2.0
 pytest-cov==7.1.0
 pytest-fail-on-skip==2026.12.16.1
 ruamel.yaml==0.19.1
-ruff==0.17.7
+ruff==0.17.8
 # We add shellcheck-py not only for shell scripts, but also because having it
 # installed means that ``actionlint-py`` will use it to lint shell commands in
 # GitHub workflow files.
