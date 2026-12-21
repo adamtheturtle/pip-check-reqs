@@ -6,7 +6,7 @@ mypy-pytest-parametrize==2026.12.16
 no-defaults==2026.12.12
 prek==0.6.1
 pylint[spelling]==4.2.0
-pyproject-fmt==2.31.5
+pyproject-fmt==2.31.6
 pyright==1.1.414
 pyroma==5.0.1
 pytest==9.2.0
