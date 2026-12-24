@@ -205,7 +205,6 @@ ignore = [
   "prek.toml",
   "release.sh",
   "spelling_private_dict.txt",
-  "styles/snapper/*.yml",
 ]
 
 [tool.pyproject-fmt]
