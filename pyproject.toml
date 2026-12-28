@@ -49,7 +49,7 @@ dev = [
   "import-linter==2.18",
   "no-tuple-returns==2026.12.16",
   "patch-linter==1.0.0",
-  "pydoclint==0.12.0",
+  "pydoclint==0.12.1",
   "snapper-fmt==0.14.2",
   "strict-kwargs==2026.12.12",
 ]
