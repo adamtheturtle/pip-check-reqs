@@ -50,7 +50,7 @@ dev = [
   "no-tuple-returns==2026.12.16",
   "patch-linter==1.0.0",
   "pydoclint==0.12.1",
-  "snapper-fmt==0.14.2",
+  "snapper-fmt==0.14.3",
   "strict-kwargs==2026.12.12",
 ]
 docs-lint = [
